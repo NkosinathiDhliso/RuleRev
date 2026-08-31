@@ -25,14 +25,14 @@ export function capitalise(s: string): string {
 export const SITE = {
   name: 'RuleRev',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rulerev.com',
-  positioning: 'Technical product partner for South African founders.',
+  positioning: 'Technical product partner for South African companies that ship under regulation.',
   founder: {
     name: 'Immanuel Nkosinathi Dhliso',
     shortName: 'Nathi',
     title: 'Technical Product Manager + Solutions Architect',
     initials: 'ID',
     location: 'Midrand, Gauteng, South Africa',
-    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'nkosinathi.dhliso@gmail.com',
+    email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'nathi.dhliso@rulerev.com',
     linkedin: 'https://linkedin.com/in/immanueldhliso',
     github: 'https://github.com/NkosinathiDhliso',
     /** Year career started, used for dynamic "X years of delivery" text. */

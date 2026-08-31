@@ -1,3 +1,5 @@
+import type { Service } from '@/content/services';
+
 export type FeaturedCaseStudy = {
   slug: string;
   client: string;
@@ -5,7 +7,8 @@ export type FeaturedCaseStudy = {
   oneLine: string;
   headlineNumber: string;
   headlineLabel: string;
-  relatedService?: 'founder-launch-pack' | 'compliance-retrofit' | 'cloud-advisory';
+  /** Derived from Service['slug'] so a new offer cannot drift out of this union. */
+  relatedService?: Service['slug'];
   liveUrl?: string;
   publishedISO: string;
 };
@@ -29,7 +32,7 @@ export const FEATURED_CASE_STUDIES: FeaturedCaseStudy[] = [
     oneLine: 'Multi-agent AI workplace built on Claude where candidates earn placement through real work.',
     headlineNumber: '1 700+',
     headlineLabel: 'lines of PRD shipped to production architecture',
-    relatedService: 'founder-launch-pack',
+    relatedService: 'ai-integration',
     liveUrl: 'https://app.sensaai.co.za/',
     publishedISO: '2025-10-01',
   },

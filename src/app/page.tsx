@@ -13,7 +13,7 @@ import styles from './page.module.css';
 export const metadata: Metadata = {
   title: `${SITE.name} - ${SITE.positioning}`,
   description:
-    'I help South African founders and SMEs ship investor-ready products: POPIA compliance, cloud architecture, and shipped code that does not become the reason your next round slips a quarter.',
+    'POPIA compliance, cloud architecture, and AI integration with Claude for South African founders, established groups, and the public sector. Official Anthropic partner.',
   alternates: { canonical: '/' },
 };
 
@@ -54,10 +54,10 @@ export default function HomePage() {
             {/* Availability is real information, so it stays. The pill-and-dot
                 chip treatment does not: that shape is the tell, not the fact. */}
             <p className={styles.availability}>{SITE.scarcity.pillText}</p>
-            <h1 className={styles.h1}>Technical product partner for South African founders.</h1>
+            <h1 className={styles.h1}>{SITE.positioning}</h1>
             <p className={styles.subhead}>
-              I help founders and SMEs ship investor-ready products: compliance, infrastructure, and code that
-              will not be the reason your next round slips a quarter.
+              Compliance, cloud architecture, and AI integration with Claude, for founders, established groups,
+              and the public sector. Built to hold up when someone audits it.
             </p>
             <div className={styles.hero_actions}>
               <Button href={bookCallHref()} variant="primary" size="lg" external>

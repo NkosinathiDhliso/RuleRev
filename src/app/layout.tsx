@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     template: `%s - ${SITE.name}`,
   },
   description:
-    'I help South African founders and SMEs ship investor-ready products - compliance, infrastructure, and code that won’t be the reason your next round slips a quarter.',
+    'Compliance, cloud architecture, and AI integration with Claude for South African founders, established groups, and the public sector. Official Anthropic partner.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

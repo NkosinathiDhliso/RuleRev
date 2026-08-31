@@ -1,5 +1,10 @@
 export type Service = {
-  slug: 'founder-launch-pack' | 'compliance-retrofit' | 'cloud-advisory' | 'ai-enablement-training';
+  slug:
+    | 'founder-launch-pack'
+    | 'compliance-retrofit'
+    | 'cloud-advisory'
+    | 'ai-integration'
+    | 'ai-enablement-training';
   name: string;
   oneLine: string;
   pitch: string;
@@ -8,7 +13,12 @@ export type Service = {
   proof?: string;
   included: string[];
   priceFrom: number | null;
-  whatsappContext: 'founder_launch_pack' | 'compliance_retrofit' | 'cloud_advisory' | 'ai_training';
+  whatsappContext:
+    | 'founder_launch_pack'
+    | 'compliance_retrofit'
+    | 'cloud_advisory'
+    | 'ai_integration'
+    | 'ai_training';
 };
 
 export const SERVICES: Service[] = [
@@ -68,6 +78,28 @@ export const SERVICES: Service[] = [
     ],
     priceFrom: null,
     whatsappContext: 'cloud_advisory',
+  },
+  {
+    slug: 'ai-integration',
+    name: 'AI Integration for Existing Operations',
+    oneLine: 'Claude built into the departments you already run, one at a time.',
+    pitch:
+      'Claude built into the departments you already run. Paid scoping first, then one use case in production, then the next department once the first one holds. Delivered by an official Anthropic partner.',
+    duration: 'Scoping 2 to 3 weeks, first use case 6 to 10 weeks',
+    bestFor:
+      'Established companies, groups, and public bodies that want AI across several departments and would rather prove one before funding the next.',
+    proof:
+      'Official Anthropic partner. The approach comes from Sensa, a multi-agent Claude platform running in production. See the case study.',
+    included: [
+      'Scoping phase: systems and data assessment, prioritised use case list, integration and risk register',
+      'One use case built and running in production, with the success measure agreed before build starts',
+      'Integration into the systems your staff already use, rather than another tool they must remember to open',
+      'Evaluation harness so you can see whether output quality holds as volume grows',
+      'POPIA-aware data handling rules covering what may and may not be sent to a model',
+      'Handover documentation and a costed roadmap for the next department',
+    ],
+    priceFrom: null,
+    whatsappContext: 'ai_integration',
   },
   {
     slug: 'ai-enablement-training',
