@@ -36,3 +36,11 @@ deno.lock
 # Generated verification output (screenshots, HAR captures, audit JSON).
 # Regenerate with the scripts in tools/verify/scripts.
 tools/verify/evidence/
+
+# Tender submission packs. The editable/ directory is generated output of
+# working/generate_pack.py, and once the placeholders are filled in it holds
+# CSD MAAA numbers, VAT numbers, SARS TCS PINs, B-BBEE status, ownership
+# percentages and prices. This repository is public, so the generator is
+# tracked and its output is not. Regenerate with:
+#   python docs/tender-submissions/<RFQ>/working/generate_pack.py
+docs/tender-submissions/*/editable/
