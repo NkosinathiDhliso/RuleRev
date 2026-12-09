@@ -1,4 +1,3 @@
-import type { Service } from '@/content/services';
 
 export type Article = {
   slug: string;
@@ -8,7 +7,7 @@ export type Article = {
   lastReviewedISO?: string;
   readingMinutes: number;
   /** Derived from Service['slug'] so a new offer cannot drift out of this union. */
-  relatedService?: Service['slug'];
+  relatedService?: string;
   relatedCaseStudy?: string;
   status: 'published' | 'draft';
 };

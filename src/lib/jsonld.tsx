@@ -5,6 +5,7 @@ export function organizationLD() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE.name,
+    legalName: SITE.legalName,
     url: SITE.url,
     logo: `${SITE.url}/brand/rulerev-logo.png`,
     description: SITE.positioning,
@@ -18,7 +19,6 @@ export function organizationLD() {
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer service',
-      telephone: SITE.contact.phoneIntl,
       email: SITE.founder.email,
       areaServed: 'ZA',
       availableLanguage: ['en'],
@@ -40,10 +40,8 @@ export function professionalServiceLD() {
       addressRegion: 'Gauteng',
       addressCountry: 'ZA',
     },
-    telephone: SITE.contact.phoneIntl,
     email: SITE.founder.email,
     openingHours: 'Mo-Fr 09:00-17:00',
-    priceRange: '$$',
   };
 }
 

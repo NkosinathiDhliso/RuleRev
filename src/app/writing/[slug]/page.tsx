@@ -12,7 +12,6 @@ import { Button } from '@/components/Button';
 import { SplitWords } from '@/components/SplitWords';
 import { JsonLd, articleLD } from '@/lib/jsonld';
 import { bookCallHref } from '@/lib/site';
-import { whatsappLink } from '@/lib/whatsapp';
 import { formatDateZA } from '@/lib/format';
 import { readMdxFile } from '@/lib/mdx';
 import shellStyles from '@/components/CaseStudyShell.module.css';
@@ -94,9 +93,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                 <Button href={bookCallHref()} external variant="primary" size="sm">
                   Book a call
                 </Button>
-                <Button href={whatsappLink('contact')} external variant="secondary" size="sm">
-                  WhatsApp me
-                </Button>
+                <Button href="/contact#message" variant="secondary" size="sm">
+                Send us a message
+              </Button>
               </div>
             </div>
           ) : null}

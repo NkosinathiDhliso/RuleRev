@@ -25,12 +25,13 @@ export function capitalise(s: string): string {
 export const SITE = {
   name: 'RuleRev',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rulerev.com',
-  positioning: 'Technical product partner for South African companies that ship under regulation.',
+  positioning: 'SharePoint, Power Platform and workflow automation for South African organisations.',
+  legalName: 'RULEREV (Pty) Ltd',
   founder: {
-    name: 'Immanuel Nkosinathi Dhliso',
+    name: 'Nkosinathi Dhliso',
     shortName: 'Nathi',
-    title: 'Technical Product Manager + Solutions Architect',
-    initials: 'ID',
+    title: 'Founder',
+    initials: 'ND',
     location: 'Midrand, Gauteng, South Africa',
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'nathi.dhliso@rulerev.com',
     linkedin: 'https://linkedin.com/in/immanueldhliso',
@@ -46,8 +47,8 @@ export const SITE = {
     hoursLocal: 'Mon–Fri 09:00–17:00 SAST',
   },
   legal: {
-    cipcReg: process.env.NEXT_PUBLIC_CIPC_REG ?? '',
-    informationOfficer: 'Immanuel Nkosinathi Dhliso',
+    cipcReg: process.env.NEXT_PUBLIC_CIPC_REG || '2024/528484/07',
+    informationOfficer: 'Nkosinathi Dhliso',
   },
   /** Metrics that appear across the site. Update here → propagates everywhere. */
   metrics: {
@@ -73,14 +74,18 @@ export const SITE = {
   anthropicModel: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
 } as const;
 
+export const HOME_TITLE = 'SharePoint Consultant South Africa | Power Automate | RuleRev';
+export const HOME_DESCRIPTION =
+  'SharePoint, Power Apps and Power Automate workflows for South African organisations of 50 to 1,000 people. Book a free 30-minute Workflow Leak Audit.';
+
 export const CALENDLY_URL = process.env.NEXT_PUBLIC_CALENDLY_URL ?? '';
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? '';
 
 export function bookCallHref(): string {
   if (CALENDLY_URL) return CALENDLY_URL;
-  const subject = encodeURIComponent('Discovery call request');
+  const subject = encodeURIComponent('Workflow Leak Audit request');
   const body = encodeURIComponent(
-    "Hi Nathi,\n\nI'd like to book a 30-min discovery call. A few suggested times:\n\n- \n- \n- \n\nThanks.",
+    "Hi Nathi,\n\nI'd like to book a free Workflow Leak Audit. A few suggested times:\n\n- \n- \n- \n\nThanks.",
   );
   return `mailto:${SITE.founder.email}?subject=${subject}&body=${body}`;
 }

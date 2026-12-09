@@ -26,11 +26,8 @@ export function ServiceCardGrid({ items }: { items: Service[] }) {
         <article key={s.slug} className={styles.service_card} data-animate="fade-up" data-glow="" style={{ '--i': i } as React.CSSProperties}>
           <h3 className={styles.service_card_title}>{s.name}</h3>
           <p className={styles.service_card_outcome}>{s.oneLine}</p>
-          <p className={styles.service_card_meta}>
-            {s.duration ? s.duration : 'Custom timeline'}
-          </p>
           <Link href={`/services#${s.slug}`} className={styles.service_card_link}>
-            See what&rsquo;s included →
+            What we cover →
           </Link>
         </article>
       ))}

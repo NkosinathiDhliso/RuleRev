@@ -1,125 +1,99 @@
 export type Service = {
   slug:
-    | 'founder-launch-pack'
-    | 'compliance-retrofit'
-    | 'cloud-advisory'
-    | 'ai-integration'
-    | 'ai-enablement-training';
+    | 'compliance-workflow-automation'
+    | 'sharepoint-document-management'
+    | 'power-platform-apps-and-flows'
+    | 'process-digitisation'
+    | 'ai-workflow-pilots';
   name: string;
+  /** One line for the home page service list. */
   oneLine: string;
-  pitch: string;
-  duration: string;
-  bestFor: string;
-  proof?: string;
-  included: string[];
-  priceFrom: number | null;
-  whatsappContext:
-    | 'founder_launch_pack'
-    | 'compliance_retrofit'
-    | 'cloud_advisory'
-    | 'ai_integration'
-    | 'ai_training';
+  /** Opening paragraph on the Services page: the problem, in the reader's terms. */
+  intro: string;
+  /** "What we cover" items. A label, when present, is set in bold before the text. */
+  covered: { label?: string; text: string }[];
+  suitedTo: string;
 };
 
 export const SERVICES: Service[] = [
   {
-    slug: 'founder-launch-pack',
-    name: 'Founder Launch Pack',
-    oneLine: 'Investor-ready marketing site, POPIA pack, payments, analytics.',
-    pitch:
-      'Investor-ready marketing site, POPIA pack, payments, analytics. Fixed price, 3 weeks.',
-    duration: '3 weeks',
-    bestFor: 'Pre-seed founders who need a credible web presence yesterday.',
-    proof: 'Shipped AreaCode for an external founder. See the case study.',
-    included: [
-      '5-page marketing site (home, about, product/services, blog scaffold, contact)',
-      'POPIA compliance pack (privacy policy, cookie policy, T&Cs, cookie consent banner, DPIA template)',
-      'Yoco or Stripe payments integration',
-      'GA4 + conversion tracking',
-      'Domain, hosting, email DKIM/SPF/DMARC setup',
+    slug: 'compliance-workflow-automation',
+    name: 'Compliance workflow automation',
+    oneLine:
+      'Employment equity reporting, POPIA records, approvals and audit trails that are captured as people work.',
+    intro:
+      'When compliance depends on someone remembering to update a spreadsheet, it fails at audit time. We build workflows that capture the record as the work happens.',
+    covered: [
+      {
+        label: 'Employment equity reporting',
+        text: 'collecting and checking workforce data through the year so EEA2 and EEA4 submissions are not a scramble',
+      },
+      {
+        label: 'POPIA records',
+        text: 'processing registers, consent records, access requests and incident logs in one controlled place',
+      },
+      { label: 'Approvals', text: 'defined steps, named approvers and reminders instead of email chains' },
+      { label: 'Audit trails', text: 'who did what and when, recorded automatically' },
     ],
-    priceFrom: null,
-    whatsappContext: 'founder_launch_pack',
+    suitedTo: 'HR, finance and compliance teams preparing for audits or regulatory submissions.',
   },
   {
-    slug: 'compliance-retrofit',
-    name: 'Compliance-Ready Website Retrofit',
-    oneLine: 'POPIA audit and retrofit for SMEs whose site predates enforcement.',
-    pitch:
-      'POPIA audit and retrofit for SMEs whose site predates enforcement. Fixed price, 1 week.',
-    duration: '1 week',
-    bestFor: 'SA SMEs quietly non-compliant since POPIA enforcement.',
-    included: [
-      "Privacy audit against POPIA's 8 conditions",
-      'Privacy policy, cookie policy, T&Cs drafted to your business (not templated)',
-      'Cookie consent banner (compliant, not theatre)',
-      'DPIA template you can run for new projects',
-      'Information Officer designation guidance',
+    slug: 'sharepoint-document-management',
+    name: 'SharePoint document management',
+    oneLine:
+      'A clear structure, the right permissions, version control and retention rules your auditors can follow.',
+    intro:
+      'Shared drives and email attachments make it hard to know which version is current, who can see it, and when it should be destroyed. We set up SharePoint so those questions have clear answers.',
+    covered: [
+      { text: 'Site and library structure that matches how your organisation works' },
+      { text: 'Permissions based on roles, so sensitive documents stay with the people who need them' },
+      { text: 'Version control and check-in rules' },
+      { text: 'Retention and disposal rules aligned to your POPIA and record-keeping obligations' },
+      { text: 'Migration from file shares or older SharePoint sites' },
     ],
-    priceFrom: null,
-    whatsappContext: 'compliance_retrofit',
+    suitedTo: 'Organisations whose documents are spread across drives, inboxes and personal folders.',
   },
   {
-    slug: 'cloud-advisory',
-    name: 'Cloud Architecture Advisory',
-    oneLine: 'AWS or Azure architecture review and cost optimisation.',
-    pitch:
-      'AWS or Azure architecture review and cost optimisation. Day-rate or fixed scope.',
-    duration: 'Day-rate or fixed scope',
-    bestFor:
-      'SA teams paying more for cloud than they should, or unsure if their architecture survives the next outage.',
-    proof:
-      'AZ-305 / AZ-400 certified. Real example: ~80% NAT cost reduction on a live deployment.',
-    included: [
-      'Architecture review against AWS Well-Architected or Azure CAF',
-      'FinOps review with concrete cost-cut recommendations',
-      'Security posture review (IAM, secrets, network)',
-      'Written report with prioritised actions',
+    slug: 'power-platform-apps-and-flows',
+    name: 'Power Platform apps and flows',
+    oneLine: 'Power Apps, Power Automate and Power BI to replace spreadsheets and manual handovers.',
+    intro:
+      'Many critical processes run on a spreadsheet one person maintains. We replace them with tools your team can rely on.',
+    covered: [
+      { label: 'Power Apps', text: 'simple apps for capturing and updating information, on desktop or mobile' },
+      { label: 'Power Automate', text: 'flows that move work between people and systems without manual handovers' },
+      { label: 'Power BI', text: 'reports that draw on live data instead of monthly exports' },
     ],
-    priceFrom: null,
-    whatsappContext: 'cloud_advisory',
+    suitedTo:
+      'Operations and finance teams who rebuild the same spreadsheet or chase the same updates every week.',
   },
   {
-    slug: 'ai-integration',
-    name: 'AI Integration for Existing Operations',
-    oneLine: 'Claude built into the departments you already run, one at a time.',
-    pitch:
-      'Claude built into the departments you already run. Paid scoping first, then one use case in production, then the next department once the first one holds. Delivered by an official Anthropic partner.',
-    duration: 'Scoping 2 to 3 weeks, first use case 6 to 10 weeks',
-    bestFor:
-      'Established companies, groups, and public bodies that want AI across several departments and would rather prove one before funding the next.',
-    proof:
-      'Official Anthropic partner. The approach comes from Sensa, a multi-agent Claude platform running in production. See the case study.',
-    included: [
-      'Scoping phase: systems and data assessment, prioritised use case list, integration and risk register',
-      'One use case built and running in production, with the success measure agreed before build starts',
-      'Integration into the systems your staff already use, rather than another tool they must remember to open',
-      'Evaluation harness so you can see whether output quality holds as volume grows',
-      'POPIA-aware data handling rules covering what may and may not be sent to a model',
-      'Handover documentation and a costed roadmap for the next department',
+    slug: 'process-digitisation',
+    name: 'Process digitisation',
+    oneLine: 'Forms, approvals and registers moved off paper and email into a workflow you can track.',
+    intro:
+      'Paper forms and email approvals are slow, easy to lose and hard to report on. We move them into structured digital workflows.',
+    covered: [
+      { text: 'Digital forms that check information as it is entered' },
+      { text: 'Approval routes with clear owners and escalation' },
+      { text: 'Registers (assets, incidents, leave, contracts and similar) kept in one searchable place' },
+      { text: 'Status tracking, so you can see where every request stands' },
     ],
-    priceFrom: null,
-    whatsappContext: 'ai_integration',
+    suitedTo: 'Any team still printing, signing and scanning, or approving by “reply all”.',
   },
   {
-    slug: 'ai-enablement-training',
-    name: 'AI Enablement & Training',
-    oneLine: 'Team training on AI agents, tool design, MCP servers, and orchestration.',
-    pitch:
-      'Hands-on AI training for enterprise teams: an executive briefing, a practical track for non-technical staff, and developer build labs covering agents, tool design, MCP servers, and orchestration. Taught by an official Anthropic partner who runs multi-agent Claude in production.',
-    duration: 'Half-day to 2 weeks',
-    bestFor:
-      'Enterprises and mid-size teams that want employees, technical or not, using and building AI safely and well.',
-    proof:
-      'Official Anthropic partner. The curriculum is drawn from Sensa, a Claude-powered multi-agent platform running in production.',
-    included: [
-      'Executive briefing: AI capability, risk, and a realistic adoption roadmap (half-day)',
-      'End-user track: practical AI for non-technical departments, from prompting to workflow redesign',
-      'Developer track: agents, tool design, MCP servers, orchestration, and evals, ending in a working internal agent',
-      'POPIA-aware AI governance: data handling rules your teams can actually follow',
-      'All training materials become yours after the engagement',
+    slug: 'ai-workflow-pilots',
+    name: 'AI workflow pilots',
+    oneLine: 'Copilot and AI agents introduced carefully, on top of processes that already work.',
+    intro:
+      'AI works best on processes that are already clear and well governed. Once a workflow is running reliably, we can test where Microsoft Copilot or an AI agent would save further time.',
+    covered: [
+      { text: 'Identifying one contained use case with a clear measure of success' },
+      { text: 'A controlled pilot with a small group of users' },
+      { text: 'Data-handling rules so personal information is protected under POPIA' },
+      { text: 'A plain recommendation on whether to extend, adjust or stop' },
     ],
-    priceFrom: null,
-    whatsappContext: 'ai_training',
+    suitedTo:
+      'Organisations that have their core processes in order and want to test AI without risking them.',
   },
 ];

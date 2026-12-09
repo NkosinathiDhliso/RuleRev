@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { Send } from 'lucide-react';
 import { Button } from './Button';
 import { bookCallHref } from '@/lib/site';
-import { whatsappLink } from '@/lib/whatsapp';
 import styles from './ScopeChat.module.css';
 
 type Message = {
@@ -147,10 +146,10 @@ export function ScopeChat() {
             <p className={styles.cta_text}>Ready to take the next step?</p>
             <div className={styles.cta_actions}>
               <Button href={bookCallHref()} variant="accent" external>
-                Book a discovery call
+                Book a free Workflow Leak Audit
               </Button>
-              <Button href={whatsappLink('scope_project')} variant="secondary" external>
-                WhatsApp Nathi
+              <Button href="/contact#message" variant="secondary">
+                Send us a message
               </Button>
             </div>
           </div>

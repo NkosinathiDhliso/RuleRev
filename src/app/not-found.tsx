@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { whatsappLink } from '@/lib/whatsapp';
 
 export const metadata: Metadata = {
   title: 'Not found',
@@ -36,9 +35,7 @@ export default function NotFound() {
         <p style={{ color: 'var(--color-muted)', fontSize: 15, lineHeight: 1.7 }}>
           Or just{' '}
           <a
-            href={whatsappLink({ notFoundUrl: 'a missing page' })}
-            target="_blank"
-            rel="noopener"
+            href="/contact#message"
             style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}
           >
             tell me what you were looking for

@@ -1,10 +1,11 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Calendar, MessageCircle, Phone } from 'lucide-react';
+import Link from 'next/link';
+import { Calendar } from 'lucide-react';
 import { Button } from './Button';
-import { whatsappLink, telLink } from '@/lib/whatsapp';
 import { bookCallHref } from '@/lib/site';
+import { AUDIT_CTA_LABEL } from '@/lib/nav';
 import { track } from '@/lib/analytics';
 import type { CTALocation } from '@/lib/analytics';
 import type { WhatsAppContext } from '@/lib/whatsapp';
@@ -13,14 +14,14 @@ import styles from './FinalCTABand.module.css';
 type Props = {
   title?: string;
   lede?: string;
+  /** Retained for call-site compatibility; WhatsApp is no longer offered. */
   whatsappContext?: WhatsAppContext;
   location?: CTALocation;
 };
 
 export function FinalCTABand({
-  title = 'Tell me what you’re building.',
-  lede = 'Pick the path that suits you. I respond within 1 business day.',
-  whatsappContext = 'final_cta',
+  title = 'Find out where your processes leak time',
+  lede = 'In 30 minutes we map one process that is costing your team time or creating compliance risk, and show you where automation would help. There is no charge and no obligation.',
   location = 'final_band',
 }: Props) {
   const pathname = usePathname() ?? '/';
@@ -36,14 +37,10 @@ export function FinalCTABand({
           onClick={() => track('cta_click', { cta_type: 'book_call', page: pathname, location })}
         >
           <Calendar size={16} aria-hidden="true" />
-          Book a call
+          {AUDIT_CTA_LABEL}
         </Button>
-        <a
-          href={whatsappLink(whatsappContext)}
-          target="_blank"
-          rel="noopener"
-          className={`${styles.dark_button_outline}`}
-          onClick={() => track('cta_click', { cta_type: 'whatsapp', page: pathname, location })}
+        <Link
+          href="/contact#message"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -56,27 +53,8 @@ export function FinalCTABand({
             fontWeight: 500,
           }}
         >
-          <MessageCircle size={16} aria-hidden="true" />
-          WhatsApp
-        </a>
-        <a
-          href={telLink()}
-          onClick={() => track('cta_click', { cta_type: 'phone', page: pathname, location })}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '12px 18px',
-            borderRadius: 0,
-            border: '1px solid rgba(255,255,255,0.32)',
-            color: '#fff',
-            fontSize: 15,
-            fontWeight: 500,
-          }}
-        >
-          <Phone size={16} aria-hidden="true" />
-          Call now
-        </a>
+          Or send us a message &rarr;
+        </Link>
       </div>
     </div>
   );

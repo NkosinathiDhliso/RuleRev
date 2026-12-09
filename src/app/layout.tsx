@@ -2,11 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import { Public_Sans, Source_Serif_4 } from 'next/font/google';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
-import { FloatingWhatsApp } from '@/components/FloatingWhatsApp';
 import { ConsentBanner } from '@/components/ConsentBanner';
 import { Animator } from '@/components/Animator';
 import { JsonLd, organizationLD, professionalServiceLD, personLD } from '@/lib/jsonld';
-import { SITE } from '@/lib/site';
+import { SITE, HOME_TITLE, HOME_DESCRIPTION } from '@/lib/site';
 import './globals.css';
 
 // Public Sans for interface chrome, Source Serif 4 for headings and prose.
@@ -36,25 +35,24 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} - ${SITE.positioning}`,
+    default: HOME_TITLE,
     template: `%s - ${SITE.name}`,
   },
-  description:
-    'Compliance, cloud architecture, and AI integration with Claude for South African founders, established groups, and the public sector. Official Anthropic partner.',
+  description: HOME_DESCRIPTION,
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_ZA',
     url: SITE.url,
     siteName: SITE.name,
-    title: `${SITE.name} - ${SITE.positioning}`,
-    description: SITE.positioning,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     images: ['/og'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE.name} - ${SITE.positioning}`,
-    description: SITE.positioning,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     images: ['/og'],
   },
   robots: { index: true, follow: true },
@@ -81,7 +79,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main id="main">{children}</main>
         <Footer />
-        <FloatingWhatsApp />
         <ConsentBanner />
         <Animator />
       </body>

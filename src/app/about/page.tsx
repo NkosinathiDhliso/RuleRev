@@ -1,53 +1,35 @@
 import type { Metadata } from 'next';
-import { MonogramBlock } from '@/components/Monogram';
 import { Section } from '@/components/Section';
 import { FinalCTABand } from '@/components/FinalCTABand';
 import { SplitWords } from '@/components/SplitWords';
+import { BrandLogo } from '@/components/BrandLogo';
 import { JsonLd, personLD } from '@/lib/jsonld';
-import { SITE, yearsOfExperience, toWord } from '@/lib/site';
 import styles from './page.module.css';
 
+const TITLE = 'About RuleRev | SharePoint & Power Platform, South Africa';
+const DESCRIPTION =
+  'RULEREV (Pty) Ltd designs SharePoint and Power Platform workflows for South African organisations. Founded by Nkosinathi Dhliso, Microsoft-certified architect.';
+
 export const metadata: Metadata = {
-  title: 'About',
-  description:
-    `Founder bio: ${yearsOfExperience()}+ years of delivery, ${toWord(SITE.metrics.saasCount)} shipped SaaS platforms, AZ-305 and AZ-400 certified. Based in Midrand, Gauteng.`,
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: '/about' },
+  openGraph: { title: TITLE, description: DESCRIPTION, images: ['/og'] },
 };
 
 const CREDENTIALS = [
-  { title: 'Anthropic Partner', meta: 'Official Claude integration partner' },
-  { title: 'AZ-305', meta: 'Microsoft Azure Solutions Architect Expert' },
-  { title: 'AZ-400', meta: 'Microsoft Azure DevOps Engineer Expert' },
-  { title: 'AZ-900', meta: 'Microsoft Azure Fundamentals' },
-  { title: 'Google Project Management', meta: 'Professional Certificate' },
-  { title: 'POPIA Information Officer', meta: 'Information Regulator registered' },
-  { title: 'BSc Computer Science', meta: 'University of the People (part-time)' },
+  'Microsoft Certified: Azure Solutions Architect Expert (AZ-305)',
+  'Microsoft Certified: DevOps Engineer Expert (AZ-400)',
+  'Microsoft Certified: Azure Fundamentals (AZ-900)',
+  'Google Project Management certificate',
 ];
 
-const NO_LIST = [
-  'I don\u2019t take projects where the founder won\u2019t be involved weekly.',
-  'I don\u2019t ship to production without monitoring.',
-  'I don\u2019t write a privacy policy you haven\u2019t read.',
-  'I don\u2019t take retainers where I can\u2019t measure value.',
-  'I don\u2019t sub-contract the work to people you haven\u2019t met.',
-];
-
-const BUILDING = [
-  {
-    name: 'ProProfile',
-    desc: 'Video-first professional identity. POPIA-compliant SaaS in production.',
-    href: SITE.external.proprofile,
-  },
-  {
-    name: 'Sensa',
-    desc: 'Claude-powered multi-agent AI workplace where candidates earn placement through real work.',
-    href: SITE.external.sensa,
-  },
-  {
-    name: 'AreaCode',
-    desc: 'Real-time venue discovery and rewards app for South Africa. Founder Launch Pack engagement.',
-    href: SITE.external.areacode,
-  },
+const PRINCIPLES = [
+  'We start with one process and agree what success looks like before we build.',
+  'We build in your own Microsoft 365 environment, so you own what we deliver.',
+  'We involve the people who will use the workflow, not only the people who sign off.',
+  'We document everything we hand over.',
+  'The person you meet is the person doing the work.',
 ];
 
 export default function AboutPage() {
@@ -59,31 +41,41 @@ export default function AboutPage() {
         <div className="container-page">
           <div className={styles.hero}>
             <div className={styles.hero_monogram} data-animate="fade-up-sm" style={{ ['--d' as string]: '0ms' }}>
-              <MonogramBlock initials={SITE.founder.initials} size="md" label="Founder portrait placeholder" />
+              <BrandLogo size={160} priority />
             </div>
             <div>
-              <SplitWords as="h1" className={styles.h1} text={SITE.founder.name} baseDelay={2} />
+              <SplitWords as="h1" className={styles.h1} text="About RuleRev" baseDelay={2} />
               <div className={styles.bio} data-animate="fade-up-sm" style={{ ['--d' as string]: '650ms' }}>
                 <p>
-                  I&rsquo;m a Technical Product Manager and Solutions Architect based in Midrand, Gauteng. RuleRev is a
-                  one-person studio: when you hire me, you get me. I&rsquo;ve spent {yearsOfExperience()}+ years delivering on the
-                  awkward seam between engineering and the business, a {SITE.metrics.enterpriseValue} infrastructure programme across {SITE.metrics.sitesDelivered} retail
-                  sites in {SITE.metrics.countriesServed} countries for the Cotton On Group, and now {toWord(SITE.metrics.saasCount)} production SaaS
-                  platforms shipped under my own roof.
+                  RULEREV (Pty) Ltd designs and builds SharePoint, Power Platform and AI workflow automation for South
+                  African organisations of 50 to 1,000 people. We work with COOs, operations heads, finance managers and
+                  IT managers whose teams lose time to manual, paper-based or email-driven processes.
                 </p>
                 <p>
-                  ProProfile is a POPIA-compliant, video-first identity SaaS. Sensa is a multi-agent AI workplace
-                  powered by Claude, where candidates earn a placement by doing the work. As an official Anthropic
-                  partner, I integrate Claude into production systems where compliance and security are non-negotiable.
-                  Azure Solutions Architect Expert (AZ-305) and Azure DevOps Engineer Expert (AZ-400) certified.
-                  Information Officer registered with the Information Regulator under POPIA.
-                </p>
-                <p>
-                  What drives the work: South African founders deserve the same calibre of technical partner that founders
-                  in San Francisco take for granted, without paying San Francisco salaries to get it.
+                  Our focus is practical: take one process, make it reliable and traceable, then move to the next.
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className="container-page">
+          <h2 className={styles.h2} data-animate="fade-up">
+            Founder
+          </h2>
+          <div className={styles.bio} data-animate="fade-up">
+            <p>RuleRev was founded by Nkosinathi Dhliso, who works directly on every engagement.</p>
+            <p>
+              Before RuleRev, Nkosinathi spent 9 years at a large retail group, including managing a $2M+ infrastructure
+              programme across 96 sites in South Africa, Botswana and Namibia, with 98% on-time delivery and zero trading
+              interruptions.
+            </p>
+            <p>
+              That work shaped how we deliver today: plan carefully, change systems without disrupting the people who
+              depend on them, and leave clear records behind.
+            </p>
           </div>
         </div>
       </section>
@@ -95,9 +87,8 @@ export default function AboutPage() {
           </h2>
           <div className={styles.creds}>
             {CREDENTIALS.map((c, i) => (
-              <div key={c.title} className={styles.cred} data-animate="fade-up" style={{ '--i': i } as React.CSSProperties}>
-                <div className={styles.cred_title}>{c.title}</div>
-                <div className={styles.cred_meta}>{c.meta}</div>
+              <div key={c} className={styles.cred} data-animate="fade-up" style={{ '--i': i } as React.CSSProperties}>
+                <div className={styles.cred_title}>{c}</div>
               </div>
             ))}
           </div>
@@ -107,10 +98,10 @@ export default function AboutPage() {
       <section className={styles.section}>
         <div className="container-page">
           <h2 className={styles.h2} data-animate="fade-up">
-            What I say no to
+            How we work with you
           </h2>
           <ul className={styles.no_list}>
-            {NO_LIST.map((item, i) => (
+            {PRINCIPLES.map((item, i) => (
               <li key={item} data-animate="fade-up" style={{ '--i': i } as React.CSSProperties}>
                 {item}
               </li>
@@ -119,33 +110,12 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className={styles.section}>
-        <div className="container-page">
-          <h2 className={styles.h2} data-animate="fade-up">
-            What I&rsquo;m building right now
-          </h2>
-          <div className={styles.building}>
-            {BUILDING.map((b, i) => (
-              <a
-                key={b.name}
-                href={b.href}
-                target="_blank"
-                rel="noopener"
-                className={styles.building_card}
-                data-animate="fade-up"
-                style={{ '--i': i } as React.CSSProperties}
-              >
-                <div className={styles.building_name}>{b.name}</div>
-                <div className={styles.building_desc}>{b.desc}</div>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <Section>
         <div data-animate="fade-up">
-          <FinalCTABand title="Want to work together?" />
+          <FinalCTABand
+            title="Start with one process"
+            lede="Book a free 30-minute Workflow Leak Audit and we will map a process that is costing your team time or creating compliance risk."
+          />
         </div>
       </Section>
     </>

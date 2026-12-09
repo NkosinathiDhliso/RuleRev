@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Button } from './Button';
 import { BrandLogo } from './BrandLogo';
-import { NAV_LINKS } from '@/lib/nav';
+import { NAV_LINKS, AUDIT_CTA_LABEL } from '@/lib/nav';
 import { SITE, bookCallHref } from '@/lib/site';
 import { track } from '@/lib/analytics';
 import styles from './Header.module.css';
@@ -64,7 +64,7 @@ export function Header() {
               className={styles.cta_btn}
               onClick={() => track('cta_click', { cta_type: 'book_call', page: pathname, location: 'header' })}
             >
-              Book a call
+              Book a free audit
             </a>
           </div>
 
@@ -109,9 +109,6 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
-            <Link href="/contact" className={styles.overlay_link} onClick={() => setOpen(false)}>
-              Contact
-            </Link>
           </nav>
           <div className={styles.overlay_cta}>
             <Button
@@ -121,7 +118,7 @@ export function Header() {
               full
               onClick={() => track('cta_click', { cta_type: 'book_call', page: pathname, location: 'header' })}
             >
-              Book a call
+              {AUDIT_CTA_LABEL}
             </Button>
           </div>
         </div>

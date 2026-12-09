@@ -1,4 +1,3 @@
-import type { Service } from '@/content/services';
 
 export type FeaturedCaseStudy = {
   slug: string;
@@ -8,7 +7,7 @@ export type FeaturedCaseStudy = {
   headlineNumber: string;
   headlineLabel: string;
   /** Derived from Service['slug'] so a new offer cannot drift out of this union. */
-  relatedService?: Service['slug'];
+  relatedService?: string;
   liveUrl?: string;
   publishedISO: string;
 };

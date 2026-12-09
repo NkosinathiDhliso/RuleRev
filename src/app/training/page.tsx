@@ -5,7 +5,6 @@ import { Button } from '@/components/Button';
 import { FinalCTABand } from '@/components/FinalCTABand';
 import { JsonLd, serviceLD } from '@/lib/jsonld';
 import { SITE, bookCallHref } from '@/lib/site';
-import { whatsappLink } from '@/lib/whatsapp';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -78,11 +77,11 @@ export default function TrainingPage() {
           </p>
           <div className={styles.intro_actions}>
             <Button href={bookCallHref()} variant="primary" size="lg" external>
-              Book a discovery call
+              Book a free Workflow Leak Audit
             </Button>
-            <Button href={whatsappLink('ai_training')} variant="secondary" size="lg" external>
-              WhatsApp me
-            </Button>
+            <Button href="/contact#message" variant="secondary" size="lg">
+                Send us a message
+              </Button>
           </div>
         </div>
       </section>

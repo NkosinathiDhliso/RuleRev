@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from './Button';
 import { SplitWords } from './SplitWords';
-import { whatsappLink } from '@/lib/whatsapp';
 import { bookCallHref } from '@/lib/site';
 import type { FeaturedCaseStudy } from '@/content/case-studies';
 import { SERVICES } from '@/content/services';
@@ -49,8 +48,8 @@ export function CaseStudyShell({ meta, children }: { meta: FeaturedCaseStudy; ch
               <Button href={bookCallHref()} external variant="primary" size="sm">
                 Book a call
               </Button>
-              <Button href={whatsappLink({ caseStudy: meta.client })} external variant="secondary" size="sm">
-                WhatsApp me
+              <Button href="/contact#message" variant="secondary" size="sm">
+                Send us a message
               </Button>
             </div>
           </div>
