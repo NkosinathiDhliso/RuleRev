@@ -4,6 +4,7 @@ import { SITE } from '@/lib/site';
 import { FOOTER_PAGES, FOOTER_STATIC_PAGES } from '@/lib/nav';
 import { whatsappLink, telLink, emailLink } from '@/lib/whatsapp';
 import { CookiePrefsButton } from './CookiePrefsButton';
+import { BrandLogo } from './BrandLogo';
 import styles from './Footer.module.css';
 
 export function Footer() {
@@ -13,7 +14,8 @@ export function Footer() {
         <div className={styles.grid}>
           <div>
             <Link href="/" className={styles.brand}>
-              {SITE.name}
+              <BrandLogo size={32} />
+              <span>{SITE.name}</span>
             </Link>
             <p className={styles.tagline}>{SITE.positioning}</p>
             <div className={styles.social}>

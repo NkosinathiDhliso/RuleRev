@@ -44,6 +44,9 @@
   border-radius: 0;
   transition: color 0.4s var(--ease-emphasized), background 0.2s ease;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Desktop: white text on hover */
@@ -228,6 +231,9 @@
 }
 
 .overlay_brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 17px;

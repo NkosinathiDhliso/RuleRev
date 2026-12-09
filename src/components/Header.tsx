@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Button } from './Button';
+import { BrandLogo } from './BrandLogo';
 import { NAV_LINKS } from '@/lib/nav';
 import { SITE, bookCallHref } from '@/lib/site';
 import { track } from '@/lib/analytics';
@@ -38,7 +39,8 @@ export function Header() {
       <header className={styles.header}>
         <nav className={styles.bar} aria-label="Primary">
           <Link href="/" className={styles.brand} aria-label={`${SITE.name} home`}>
-            {SITE.name}
+            <BrandLogo size={24} priority />
+            <span>{SITE.name}</span>
           </Link>
 
           <div className={styles.nav_desktop}>
@@ -83,7 +85,8 @@ export function Header() {
         <div className={styles.overlay} role="dialog" aria-modal="true" id="mobile-menu" aria-label="Menu">
           <div className={styles.overlay_top}>
             <Link href="/" className={styles.overlay_brand}>
-              {SITE.name}
+              <BrandLogo size={28} />
+              <span>{SITE.name}</span>
             </Link>
             <button
               type="button"

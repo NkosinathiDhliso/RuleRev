@@ -6,6 +6,7 @@ export function organizationLD() {
     '@type': 'Organization',
     name: SITE.name,
     url: SITE.url,
+    logo: `${SITE.url}/brand/rulerev-logo.png`,
     description: SITE.positioning,
     founder: personLD(),
     address: {
