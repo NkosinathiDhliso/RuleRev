@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 
 const QUICK_LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/work', label: 'Work' },
   { href: '/services', label: 'Services' },
+  { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ];
 
@@ -38,7 +38,7 @@ export default function NotFound() {
             href="/contact#message"
             style={{ color: 'var(--color-accent)', textDecoration: 'underline' }}
           >
-            tell me what you were looking for
+            tell us what you were looking for
           </a>
           .
         </p>

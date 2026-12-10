@@ -75,40 +75,6 @@ export function serviceLD(args: { name: string; url: string; description: string
   };
 }
 
-export function articleLD(args: {
-  title: string;
-  description: string;
-  slug: string;
-  publishedISO: string;
-  modifiedISO?: string;
-}) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: args.title,
-    description: args.description,
-    url: `${SITE.url}/writing/${args.slug}`,
-    datePublished: args.publishedISO,
-    dateModified: args.modifiedISO ?? args.publishedISO,
-    author: { '@type': 'Person', name: SITE.founder.name, url: `${SITE.url}/about` },
-    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
-    mainEntityOfPage: `${SITE.url}/writing/${args.slug}`,
-  };
-}
-
-export function caseStudyLD(args: { title: string; description: string; slug: string; publishedISO: string }) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: args.title,
-    description: args.description,
-    url: `${SITE.url}/work/${args.slug}`,
-    datePublished: args.publishedISO,
-    author: { '@type': 'Person', name: SITE.founder.name, url: `${SITE.url}/about` },
-    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
-  };
-}
-
 export function JsonLd({ data }: { data: object | object[] }) {
   const items = Array.isArray(data) ? data : [data];
   return (
