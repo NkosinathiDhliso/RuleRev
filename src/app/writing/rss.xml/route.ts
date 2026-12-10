@@ -42,6 +42,9 @@ export function GET() {
 </rss>`;
 
   return new Response(xml, {
-    headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' },
+    headers: {
+      'Content-Type': 'application/rss+xml; charset=utf-8',
+      'X-Robots-Tag': 'noindex',
+    },
   });
 }
