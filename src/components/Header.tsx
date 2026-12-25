@@ -16,6 +16,34 @@ export function Header() {
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
   const mano = useMano();
+  const [hidden, setHidden] = useState(false);
+
+  // Slide the bar away while scrolling down; bring it back on any scroll up.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = Math.max(window.scrollY, 0);
+      const delta = y - lastY;
+      if (y < 80) setHidden(false);
+      else if (delta > 6) setHidden(true);
+      else if (delta < -6) setHidden(false);
+      else return;
+      lastY = y;
+    };
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setHidden(false);
+  }, [pathname, mano.on]);
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +66,10 @@ export function Header() {
 
   return (
     <>
-      <header className={styles.header}>
+      <header
+        className={`${styles.header} ${hidden && !mano.on ? styles.header_hidden : ''}`}
+        onFocus={() => setHidden(false)}
+      >
         <nav className={styles.bar} aria-label="Primary">
           <Link href="/" className={styles.brand} aria-label={`${SITE.name} home`}>
             <BrandLogo size={24} priority />
