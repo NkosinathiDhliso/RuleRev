@@ -1,4 +1,4 @@
-import type { ManoPage, ManoReply, ManoSource } from '../types';
+import type { ManoFill, ManoForm, ManoPage, ManoReply, ManoSource } from '../types';
 
 export type SiteIdentity = {
   /** The organisation or site name, e.g. "RuleRev". */
@@ -37,6 +37,82 @@ export function sourceMap(pages: ManoPage[]): Map<string, ManoSource> {
   return map;
 }
 
+export type IndexedForm = { key: string; form: ManoForm; source: ManoSource; path: string };
+
+/** Every form the AI may help fill, with the section it sits in. */
+export function formMap(pages: ManoPage[], sources: Map<string, ManoSource>): Map<string, IndexedForm> {
+  const map = new Map<string, IndexedForm>();
+  for (const page of pages) {
+    page.sections.forEach((s, i) => {
+      const source = sources.get(sourceKey(page.path, s, i));
+      if (!source) return;
+      for (const form of s.forms ?? []) {
+        const key = `form${map.size + 1}`;
+        map.set(key, { key, form, source, path: page.path });
+      }
+    });
+  }
+  return map;
+}
+
+function renderForms(forms: Map<string, IndexedForm>): string {
+  return [...forms.values()]
+    .map(({ key, form, source, path }) => {
+      const fields = form.fields
+        .map((f) => {
+          const kind = f.options ? `one of: ${f.options.map((o) => o.label).join(' | ')}` : f.type === 'checkbox' ? 'true or false' : f.type;
+          return `- ${f.name}: "${f.label}" (${kind}${f.required ? ', required' : ''})`;
+        })
+        .join('\n');
+      return `<form id="${key}" page="${path}" section="${source.label.replace(/"/g, "'")}"${form.button ? ` button="${form.button.replace(/"/g, "'")}"` : ''}>\n${fields}\n</form>`;
+    })
+    .join('\n');
+}
+
+/** The tool the AI calls to have a form filled. Only offered when the site has forms. */
+export function fillTool(forms: Map<string, IndexedForm>) {
+  return {
+    name: 'fill_form',
+    description:
+      "Put the visitor's own details into one of the site's forms so they can check it and send it themselves. Call it when the visitor wants to do what the form is for and has given at least one detail. Include every value the visitor has given in this conversation, not only the newest. Never include a value the visitor did not give.",
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        form: { type: 'string', enum: [...forms.keys()], description: 'The id of the form.' },
+        values: {
+          type: 'object',
+          description: 'Field name to value. For a choice field, one of its listed options. For a true or false field, "true" or "false".',
+          additionalProperties: { type: 'string' },
+        },
+      },
+      required: ['form', 'values'],
+    },
+  };
+}
+
+/** Keep only values for fields the form really has, in a shape those fields accept. */
+export function checkFill(form: ManoForm, values: unknown): ManoFill | null {
+  if (!values || typeof values !== 'object') return null;
+  const fields: ManoFill['fields'] = [];
+  for (const field of form.fields) {
+    const raw = (values as Record<string, unknown>)[field.name];
+    if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') continue;
+    let value = String(raw).trim().slice(0, 2000);
+    if (!value) continue;
+    if (field.options) {
+      const wanted = value.toLowerCase();
+      const option = field.options.find((o) => o.value.toLowerCase() === wanted || o.label.toLowerCase() === wanted);
+      if (!option) continue;
+      value = option.value;
+    } else if (field.type === 'checkbox') {
+      if (!/^(true|false)$/i.test(value)) continue;
+      value = value.toLowerCase();
+    }
+    fields.push({ name: field.name, label: field.label, value });
+  }
+  return fields.length ? { fields } : null;
+}
+
 function renderPages(pages: ManoPage[]): string {
   return pages
     .map((page) => {
@@ -48,7 +124,7 @@ function renderPages(pages: ManoPage[]): string {
     .join('\n\n');
 }
 
-export function buildSystemPrompt(site: SiteIdentity, pages: ManoPage[]): string {
+export function buildSystemPrompt(site: SiteIdentity, pages: ManoPage[], forms?: Map<string, IndexedForm>): string {
   const assistant = site.assistant ?? 'Mano';
   const contact = site.contactPath
     ? `suggest the contact page (${site.contactPath})`
@@ -68,7 +144,17 @@ After the answer, on a new final line, write SOURCE: followed by the source attr
 
 <published_pages>
 ${renderPages(pages)}
-</published_pages>`;
+</published_pages>${
+    forms?.size
+      ? `
+
+The site has the forms below. You can fill one in for the visitor with the fill_form tool; the form then appears on their screen with their details in it. You cannot send a form: only the visitor can, by pressing its own button, and you must say so. When a visitor wants to do what a form is for, ask for the required details you do not have yet, a few at a time, and call fill_form as soon as they have given any. Write your answer and SOURCE line first, then call the tool. In the answer, say what you filled in and which required fields are still empty. Use only details the visitor has given you, word for word where it matters (names, email addresses, numbers); never guess or tidy up a value. Never ask for or accept passwords, bank or card numbers, or identity numbers: if a visitor offers one, tell them not to share it here.
+
+<forms>
+${renderForms(forms)}
+</forms>`
+      : ''
+  }`;
 }
 
 /** Split the model's text into the answer and the section it cites. Unknown citations are dropped. */

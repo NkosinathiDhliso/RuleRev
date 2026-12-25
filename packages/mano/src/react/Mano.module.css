@@ -244,3 +244,9 @@
   width: 100%;
   border: 0;
 }
+
+.filled {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--mano-quiet, #4d5560);
+}

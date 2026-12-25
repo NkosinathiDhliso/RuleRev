@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ManoSource } from '../types';
+import { isSensitiveField, UNFILLABLE_TYPES } from '../fields';
+import type { ManoFill, ManoSource } from '../types';
 import { PREVIEW_FRAME } from './ManoProvider';
 import styles from './Mano.module.css';
 
@@ -13,11 +14,14 @@ import styles from './Mano.module.css';
  */
 
 const MAX_HEIGHT = 640;
+// A form is shown whole, so its send button is not hidden below a scroll.
+const MAX_FORM_HEIGHT = 1400;
 const FRAME_CSS = `
 html, body { min-height: 0 !important; height: auto !important; background: transparent !important; }
 [data-mano-hidden] { display: none !important; }
 [data-mano-path] { margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; }
 [data-mano-unit] { margin-top: 0 !important; margin-bottom: 0 !important; }
+[data-mano-filled] { background-color: #e9eef5 !important; }
 `;
 
 function norm(text: string | null | undefined): string {
@@ -59,13 +63,58 @@ function isolate(doc: Document, unit: HTMLElement) {
   }
 }
 
+/** Set a control's value the way typing would, so the site's own code notices. */
+function setValue(win: Window, el: HTMLElement, value: string) {
+  const w = win as Window & typeof globalThis;
+  const proto =
+    el.tagName === 'SELECT'
+      ? w.HTMLSelectElement.prototype
+      : el.tagName === 'TEXTAREA'
+        ? w.HTMLTextAreaElement.prototype
+        : w.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value);
+  el.dispatchEvent(new w.Event('input', { bubbles: true }));
+  el.dispatchEvent(new w.Event('change', { bubbles: true }));
+}
+
+/**
+ * Write values into the form inside the previewed section. It only fills:
+ * it never submits, and it skips anything that looks like a password, a card
+ * or bank number or an identity number, whatever it was asked to do.
+ */
+function applyFill(win: Window, unit: HTMLElement, fields: ManoFill['fields']) {
+  for (const { name, value } of fields) {
+    const controls = Array.from(unit.querySelectorAll<HTMLInputElement>('input, select, textarea')).filter(
+      (el) => (el.getAttribute('name') ?? el.id) === name,
+    );
+    for (const el of controls) {
+      const type = el.tagName === 'INPUT' ? (el.getAttribute('type') ?? 'text').toLowerCase() : el.tagName.toLowerCase();
+      if (UNFILLABLE_TYPES.has(type) || el.disabled || el.readOnly || el.tabIndex === -1) continue;
+      if (isSensitiveField({ name, type, autocomplete: el.getAttribute('autocomplete') })) continue;
+      if (type === 'radio') {
+        if (el.value !== value) continue;
+        if (!el.checked) el.click();
+      } else if (type === 'checkbox') {
+        if (el.checked !== (value === 'true')) el.click();
+      } else {
+        setValue(win, el, value);
+      }
+      el.setAttribute('data-mano-filled', '');
+      break;
+    }
+  }
+}
+
 type Props = {
   source: ManoSource;
   /** Called when the visitor follows a link inside the previewed section. */
   onNavigate: (href: string) => void;
+  /** Values to put into the form in this section. */
+  fill?: ManoFill['fields'];
 };
 
-export function ManoPreview({ source, onNavigate }: Props) {
+export function ManoPreview({ source, onNavigate, fill }: Props) {
+  const [ready, setReady] = useState<{ win: Window; unit: HTMLElement } | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const navigateRef = useRef(onNavigate);
   navigateRef.current = onNavigate;
@@ -104,6 +153,7 @@ export function ManoPreview({ source, onNavigate }: Props) {
       observer = new ResizeObserver(measure);
       observer.observe(unit);
       measure();
+      setReady({ win, unit });
       // Links inside the section open in the main window, not inside the frame.
       const marked = win as Window & { __manoPreviewLinks?: boolean };
       if (marked.__manoPreviewLinks) return;
@@ -132,6 +182,10 @@ export function ManoPreview({ source, onNavigate }: Props) {
     };
   }, [page, id, heading]);
 
+  useEffect(() => {
+    if (ready && fill?.length) applyFill(ready.win, ready.unit, fill);
+  }, [ready, fill]);
+
   if (failed) return null;
   return (
     // Not hidden while loading: a frame with no layout cannot measure its content.
@@ -142,7 +196,7 @@ export function ManoPreview({ source, onNavigate }: Props) {
         name={PREVIEW_FRAME}
         src={page}
         title={source.label}
-        style={{ height: Math.min(height, MAX_HEIGHT) }}
+        style={{ height: Math.min(height, fill?.length ? MAX_FORM_HEIGHT : MAX_HEIGHT) }}
       />
     </div>
   );

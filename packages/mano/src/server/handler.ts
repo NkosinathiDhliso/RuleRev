@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { ManoError, ManoPage, ManoReply } from '../types';
 import { indexSite, type IndexOptions } from './indexer';
-import { buildSystemPrompt, parseReply, sourceMap, type SiteIdentity } from './prompt';
+import { buildSystemPrompt, checkFill, fillTool, formMap, parseReply, sourceMap, type SiteIdentity } from './prompt';
 import { createLimiter, DEFAULT_LIMITS, type Limits } from './rateLimit';
 
 export type ManoHandlerConfig = {
@@ -105,6 +105,7 @@ export function createManoHandler(config: ManoHandlerConfig) {
       return json({ error: 'unavailable', message: `${assistant} could not read this site just now.${contact}` }, 502);
     }
     const sources = sourceMap(pages);
+    const forms = formMap(pages, sources);
     const notCovered: ManoReply = {
       answer: `I can only answer from what is published on this site, and I could not answer that.${contact}`,
       source: config.site.contactPath ? (sources.get(config.site.contactPath) ?? null) : null,
@@ -124,7 +125,8 @@ export function createManoHandler(config: ManoHandlerConfig) {
       const response = await client.messages.create({
         model: config.model,
         max_tokens: 1500,
-        system: [{ type: 'text', text: buildSystemPrompt(config.site, pages), cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: buildSystemPrompt(config.site, pages, forms), cache_control: { type: 'ephemeral' } }],
+        ...(forms.size ? { tools: [fillTool(forms)] } : {}),
         messages,
       });
       if (response.stop_reason === 'refusal') return json(notCovered);
@@ -134,6 +136,20 @@ export function createManoHandler(config: ManoHandlerConfig) {
         .map((b) => b.text)
         .join('');
       const reply = parseReply(text, sources);
+
+      // A fill request is checked against the indexed form before it is passed
+      // on: unknown fields and values a field cannot take are dropped.
+      const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === 'fill_form');
+      const input = call?.input as { form?: unknown; values?: unknown } | undefined;
+      const target = typeof input?.form === 'string' ? forms.get(input.form) : undefined;
+      const fill = target ? checkFill(target.form, input?.values) : null;
+      if (target && fill) {
+        return json({
+          answer: reply.answer || 'I have put your details into the form. Please check them and send it yourself.',
+          source: target.source,
+          fill,
+        });
+      }
       return json(reply.answer ? reply : notCovered);
     } catch (error) {
       if (error instanceof Anthropic.RateLimitError) {

@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ManoReply } from '../types';
+import type { ManoFill, ManoReply } from '../types';
 import { MicIcon, SendIcon, WaveIcon } from './icons';
 import { useMano } from './ManoProvider';
 import { ManoPreview } from './ManoPreview';
 import { useSpeech, type ListenMode } from './useSpeech';
 import styles from './Mano.module.css';
 
-type Turn = ManoReply & { id: number; question: string };
+// `filled` is everything put into the cited form so far, not only this turn's values.
+type Turn = ManoReply & { id: number; question: string; filled?: ManoFill['fields'] };
 
 const MAX_QUESTION = 500;
 
@@ -52,7 +53,16 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
           return;
         }
         const answer = data.answer;
-        setTurns((prev) => [...prev, { id: Date.now(), question, answer, source: data.source ?? null }]);
+        const source = data.source ?? null;
+      setTurns((prev) => {
+        let filled: ManoFill['fields'] | undefined;
+        if (source && data.fill?.fields?.length) {
+          const earlier = [...prev].reverse().find((t) => t.filled && t.source?.href === source.href)?.filled ?? [];
+          const names = new Set(data.fill.fields.map((f) => f.name));
+          filled = [...earlier.filter((f) => !names.has(f.name)), ...data.fill.fields];
+        }
+        return [...prev, { id: Date.now(), question, answer, source, fill: data.fill, filled }];
+      });
         if (readAloud) speakRef.current(answer);
       } catch {
         setError(fallbackError);
@@ -119,6 +129,11 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
       <article className={styles.card}>
         <p className={styles.question}>{t.question}</p>
         <p className={styles.answer}>{t.answer}</p>
+      {t.fill ? (
+        <p className={styles.filled}>
+          Filled in: {t.fill.fields.map((f) => f.label.replace(/\s*\(required\)/i, '')).join(', ')}. Nothing is sent until you send it.
+        </p>
+      ) : null}
         <div className={styles.card_actions}>
           {t.source ? (
             <button type="button" className={styles.link} onClick={() => goTo(t.source!.href)}>
@@ -137,7 +152,6 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
           ) : null}
         </div>
       </article>
-      {on && t === last && t.source?.find ? <ManoPreview source={t.source} onNavigate={goTo} /> : null}
     </div>
   );
 
@@ -212,7 +226,16 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
 
         {on && turns.length ? (
           <div className={styles.thread} aria-live="polite">
-            {[...turns].reverse().map(renderTurn)}
+            {renderTurn(last)}
+            {last.source?.find ? (
+              <ManoPreview
+                key={`${last.source.href}|${last.source.find.id ?? ''}|${last.source.find.heading ?? ''}`}
+                source={last.source}
+                onNavigate={goTo}
+                fill={last.filled}
+              />
+            ) : null}
+            {[...turns].reverse().slice(1).map(renderTurn)}
           </div>
         ) : null}
       </div>

@@ -7,12 +7,31 @@ export type ManoSource = {
 };
 
 /** What the endpoint returns for a question. `source` is null when the site does not cover it. */
-export type ManoReply = { answer: string; source: ManoSource | null };
+export type ManoReply = {
+  answer: string;
+  source: ManoSource | null;
+  /** Values to put into the form in the cited section. Never submitted by Mano. */
+  fill?: ManoFill;
+};
+
+/** One field of a form on the site, as the indexer found it. */
+export type ManoField = {
+  name: string;
+  label: string;
+  /** text, email, tel, textarea, select, radio, checkbox, date and so on. */
+  type: string;
+  required: boolean;
+  options?: { value: string; label: string }[];
+};
+
+export type ManoForm = { fields: ManoField[]; button?: string };
+
+export type ManoFill = { fields: { name: string; label: string; value: string }[] };
 
 /** What the endpoint returns when it cannot answer. `message` is safe to show to the visitor. */
 export type ManoError = { error: 'bad_request' | 'not_configured' | 'rate_limited' | 'unavailable'; message: string };
 
 /** One addressable part of a page, as the indexer found it. */
-export type ManoSection = { id: string | null; heading: string; text: string };
+export type ManoSection = { id: string | null; heading: string; text: string; forms?: ManoForm[] };
 
 export type ManoPage = { path: string; title: string; sections: ManoSection[] };

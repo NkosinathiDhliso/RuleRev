@@ -1,5 +1,6 @@
 import { parse, type HTMLElement, type Node } from 'node-html-parser';
-import type { ManoPage, ManoSection } from '../types';
+import { isSensitiveField, UNFILLABLE_TYPES } from '../fields';
+import type { ManoField, ManoForm, ManoPage, ManoSection } from '../types';
 
 /*
  * The indexer reads a site's finished HTML, not its source, so it works the
@@ -52,13 +53,88 @@ function anchorFor(heading: HTMLElement): string | null {
   return null;
 }
 
+const CONTROLS = new Set(['input', 'select', 'textarea', 'button', 'option']);
+
+/** An element's text without the text of any form controls inside it. */
+function ownText(el: HTMLElement): string {
+  let text = '';
+  for (const child of el.childNodes) {
+    if (child.nodeType === 3) text += child.rawText;
+    else if (child.nodeType === 1 && !CONTROLS.has(tag(child))) text += ` ${ownText(child as HTMLElement)} `;
+  }
+  return text;
+}
+
+function concealedWithin(el: HTMLElement, stop: HTMLElement): boolean {
+  for (let node: HTMLElement | null = el; node && node !== stop; node = node.parentNode as HTMLElement | null) {
+    if (node.getAttribute?.('hidden') !== undefined || node.getAttribute?.('aria-hidden') === 'true') return true;
+  }
+  return false;
+}
+
+/** The fields of a form a visitor could be helped to fill. Sensitive and hidden ones are left out. */
+export function extractForm(form: HTMLElement): ManoForm | null {
+  const fields: ManoField[] = [];
+  const byName = new Map<string, ManoField>();
+  for (const el of form.querySelectorAll('input, select, textarea')) {
+    const kind = tag(el);
+    const type = kind === 'input' ? (el.getAttribute('type') ?? 'text').toLowerCase() : kind;
+    const name = el.getAttribute('name') ?? el.getAttribute('id');
+    if (!name || UNFILLABLE_TYPES.has(type)) continue;
+    // Off-screen and unfocusable inputs are spam traps, not questions.
+    if (el.getAttribute('tabindex') === '-1' || concealedWithin(el, form)) continue;
+    if (el.getAttribute('disabled') !== undefined || el.getAttribute('readonly') !== undefined) continue;
+
+    const id = el.getAttribute('id');
+    const labelEl = (id ? form.querySelector(`label[for="${id}"]`) : null) ?? el.closest('label');
+    const label =
+      clean(labelEl ? ownText(labelEl as HTMLElement) : '') ||
+      el.getAttribute('aria-label') ||
+      el.getAttribute('placeholder') ||
+      name;
+    if (isSensitiveField({ name, type, autocomplete: el.getAttribute('autocomplete'), label })) continue;
+    const required = el.getAttribute('required') !== undefined || el.getAttribute('aria-required') === 'true';
+
+    if (type === 'radio') {
+      // A radio group is one question with several answers.
+      const value = el.getAttribute('value') ?? 'on';
+      const group = byName.get(name);
+      if (group) {
+        group.options!.push({ value, label });
+        group.required ||= required;
+        continue;
+      }
+      const legend = el.closest('fieldset')?.querySelector('legend');
+      const field: ManoField = { name, label: clean(legend?.text ?? '') || name, type, required, options: [{ value, label }] };
+      byName.set(name, field);
+      fields.push(field);
+      continue;
+    }
+    if (byName.has(name)) continue;
+    const field: ManoField = { name, label, type, required };
+    if (type === 'select') {
+      field.options = el
+        .querySelectorAll('option')
+        .filter((o) => o.getAttribute('disabled') === undefined)
+        .map((o) => ({ value: o.getAttribute('value') ?? clean(o.text), label: clean(o.text) }))
+        .filter((o) => o.value);
+    }
+    byName.set(name, field);
+    fields.push(field);
+  }
+  if (fields.length === 0) return null;
+  const submit = form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+  const button = clean(submit?.text ?? '') || submit?.getAttribute('value') || undefined;
+  return { fields, button };
+}
+
 export function extractSections(roots: HTMLElement | HTMLElement[]): ManoSection[] {
   const rootList = Array.isArray(roots) ? roots : [roots];
   const sections: ManoSection[] = [];
   let current: ManoSection = { id: null, heading: '', text: '' };
   const flush = () => {
     current.text = clean(current.text);
-    if (current.heading || current.text) sections.push(current);
+    if (current.heading || current.text || current.forms) sections.push(current);
   };
   const walk = (node: Node) => {
     if (node.nodeType === 3) {
@@ -74,6 +150,10 @@ export function extractSections(roots: HTMLElement | HTMLElement[]): ManoSection
       flush();
       current = { id: anchorFor(el), heading: clean(el.text), text: '' };
       return;
+    }
+    if (name === 'form') {
+      const form = extractForm(el);
+      if (form) (current.forms ??= []).push(form);
     }
     // Elements that sit side by side on screen often have no whitespace
     // between them in the markup, so separate every element's text.

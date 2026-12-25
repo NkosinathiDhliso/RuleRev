@@ -23,6 +23,10 @@ and no licence has been chosen yet.
    same-origin frame and hides everything except that section. Links inside it open in the main
    window.
 
+5. **Form filling.** The indexer also reads the site's forms. When a visitor wants to do what a
+   form is for, Mano asks for the details and puts them into the real form, shown under the
+   answer. The visitor checks it and presses the form's own button. Mano never submits a form.
+
 ## Setting it up
 
 ### 1. The endpoint
@@ -105,12 +109,17 @@ Set any of these CSS custom properties above the components:
 - **Sections.** A section is found by its `id`, or by its heading text when it has none. Give
   important sections an `id` for stable links. Add `data-mano-section` to mark the block that
   should be shown when the nearest `section`, `article` or `li` is not the right one.
+- **Form filling has hard limits.** Mano only fills; sending is always the visitor's own action.
+  Password fields, card and bank numbers, identity numbers, hidden fields, file uploads and
+  spam-trap fields are never shown to the AI and never written to, checked on the server and
+  again in the browser. Every value the AI proposes is checked against the indexed form first.
+- **What a visitor tells Mano for a form goes to Anthropic** as part of the conversation. Say so
+  in your privacy notice, and get consent where your law requires it.
 - **Microphone permission.** If the site sends a `Permissions-Policy` header, it must allow
   `microphone=(self)`.
 
 ## Not built yet
 
 - A plain web component, so sites that do not use React can add Mano with one tag.
-- Filling the site's forms through conversation.
 - Other AI providers.
 - A shared store for rate limiting.
