@@ -154,7 +154,7 @@ export function Mano() {
             className={styles.input}
             type="text"
             aria-label="Ask Mano"
-            placeholder={speech.listening ? 'Listening...' : 'Ask Mano'}
+            placeholder={speech.listening ? 'Listening...' : undefined}
             autoComplete="off"
             maxLength={MAX_QUESTION}
             value={input}
@@ -199,9 +199,6 @@ export function Mano() {
               </button>
             ) : null}
           </p>
-          {on || last ? (
-            <p className={styles.notice}>Mano answers only from this site.</p>
-          ) : null}
         </div>
 
         {on && turns.length ? (
@@ -210,6 +207,7 @@ export function Mano() {
           </div>
         ) : null}
       </div>
+      {on ? <p className={styles.footnote}>Mano answers only from this site.</p> : null}
     </section>
   );
 }

@@ -98,10 +98,10 @@ export function useSpeech({ onText, onDone, onError }: ListenOptions) {
         failed = true;
         handlers.current.onError(
           e.error === 'not-allowed' || e.error === 'service-not-allowed'
-            ? 'Microphone access is blocked. You can type your question instead.'
+            ? 'Microphone blocked.'
             : e.error === 'no-speech'
-              ? 'I did not hear anything. Try again, or type your question.'
-              : 'Voice input is not working right now. You can type your question instead.',
+              ? 'Nothing heard.'
+              : 'Voice unavailable.',
         );
       };
       rec.onend = () => {
@@ -116,7 +116,7 @@ export function useSpeech({ onText, onDone, onError }: ListenOptions) {
       } catch {
         recognition.current = null;
         setListening(null);
-        handlers.current.onError('Voice input is not working right now. You can type your question instead.');
+        handlers.current.onError('Voice unavailable.');
       }
     },
     [stopSpeaking],

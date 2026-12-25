@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 104px 24px 56px;
+  padding: 104px 24px 72px;
 }
 
 .root_thread {
@@ -128,11 +128,22 @@
   font-weight: 600;
 }
 
-.notice {
-  margin: 6px 0 0;
+/* A quiet line pinned to the bottom of Mano mode. Answers that scroll
+   beneath it blur out instead of colliding with the text. */
+.footnote {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  margin: 0;
+  padding: 14px 24px 16px;
+  text-align: center;
   font-size: 13px;
-  line-height: 1.45;
   color: #4d5560;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .root_docked .below {
@@ -141,7 +152,6 @@
 }
 
 /* Over page content the helper text needs its own ground to stay readable. */
-.root_docked .below:has(.notice),
 .root_docked .below:not(:has(.status:empty)) {
   background: #fff;
 }
@@ -149,11 +159,6 @@
 .root_docked .status:not(:empty) {
   margin: 0;
   padding-top: 6px;
-}
-
-.root_docked .notice {
-  margin: 0;
-  padding: 6px 0;
 }
 
 .thread {
