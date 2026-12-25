@@ -106,6 +106,22 @@ structural weight.
 - A left-border strip is permitted **only** to encode semantic state. It is prohibited on ordinary
   content cards, where it is one of the most reliable AI tells.
 
+### Mano mode (recorded exception)
+
+Mano is the site assistant: a switch in the header hides the pages and leaves one field where the
+visitor types or speaks a question. It deliberately breaks two rules above, decided in December 2026:
+
+- **Soft edges.** The field is a pill, its buttons are round, answer cards have a 20px radius and the
+  header switch is a pill. Reason: Mano is a conversational control, not a document, and it should
+  read as a different kind of thing from the pages it replaces.
+- **Fills instead of rules.** Mano surfaces use a flat tint (`#E2E7ED` for the field,
+  `--color-accent-soft` for answers) and no borders.
+
+Everything else still applies to Mano: no shadows, no gradients, the two type families, sentence
+case, AA contrast, visible focus, 44px targets, no emoji. The exception covers
+`src/components/mano/` and the `.mano*` rules in `Header.module.css` only. It is not a licence to
+round the rest of the site.
+
 ### Layout
 
 - Left-aligned. No centered hero.

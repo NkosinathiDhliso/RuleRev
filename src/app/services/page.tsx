@@ -7,6 +7,7 @@ import { JsonLd, serviceLD } from '@/lib/jsonld';
 import { SERVICES } from '@/content/services';
 import { SITE, bookCallHref } from '@/lib/site';
 import { AUDIT_CTA_LABEL } from '@/lib/nav';
+import { SERVICES_LEDE } from '@/content/pages';
 import styles from './page.module.css';
 
 const TITLE = 'Power Automate, SharePoint & POPIA Services | RuleRev';
@@ -27,9 +28,7 @@ export default function ServicesPage() {
         <div className="container-page">
           <SplitWords as="h1" className={styles.intro_h1} text="Services" baseDelay={0} />
           <p className={styles.intro_lede} data-animate="fade-up-sm" style={{ ['--d' as string]: '650ms' }}>
-            We help operations, finance and IT teams replace manual, paper-based and email-driven processes with
-            workflows built on SharePoint and the Microsoft Power Platform. Every engagement starts with one process and a
-            clear scope.
+            {SERVICES_LEDE}
           </p>
         </div>
       </section>

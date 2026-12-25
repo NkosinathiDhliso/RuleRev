@@ -1,0 +1,218 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowUp, AudioLines, Mic } from 'lucide-react';
+import type { ManoReply } from '@/lib/mano';
+import { useMano } from './ManoProvider';
+import { useSpeech, type ListenMode } from './useSpeech';
+import styles from './Mano.module.css';
+
+type Turn = ManoReply & { id: number; question: string };
+
+const MAX_QUESTION = 500;
+const FALLBACK_ERROR = 'Mano could not answer just now. Please try again, or use the Contact page.';
+
+/**
+ * The Ask Mano field. With Mano mode off it floats at the bottom of the site;
+ * with Mano mode on it is the only thing on the page.
+ */
+export function Mano() {
+  const { on, setOn } = useMano();
+  const router = useRouter();
+  const [input, setInput] = useState('');
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const turnsRef = useRef<Turn[]>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const speakRef = useRef<(text: string) => void>(() => {});
+  turnsRef.current = turns;
+
+  const ask = useCallback(async (raw: string, readAloud: boolean) => {
+    const question = raw.trim().slice(0, MAX_QUESTION);
+    if (!question) return;
+    setBusy(true);
+    setError('');
+    setInput('');
+    try {
+      const res = await fetch('/api/mano', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          history: turnsRef.current.slice(-4).map((t) => ({ q: t.question, a: t.answer })),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
+      if (!res.ok || !data?.answer) {
+        setError(data?.message ?? FALLBACK_ERROR);
+        setInput(question);
+        return;
+      }
+      const answer = data.answer;
+      setTurns((prev) => [...prev, { id: Date.now(), question, answer, source: data.source ?? null }]);
+      if (readAloud) speakRef.current(answer);
+    } catch {
+      setError(FALLBACK_ERROR);
+      setInput(question);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const speech = useSpeech({
+    onText: setInput,
+    onDone: (text: string, mode: ListenMode) => {
+      if (mode === 'voice' && text) void ask(text, true);
+      else inputRef.current?.focus();
+    },
+    onError: setError,
+  });
+  speakRef.current = speech.speak;
+
+  // Leaving Mano mode stops anything that is still talking or listening.
+  const { stopSpeaking, stopListening } = speech;
+  useEffect(() => {
+    if (!on) {
+      stopSpeaking();
+      stopListening();
+    }
+  }, [on, stopSpeaking, stopListening]);
+
+  const hasText = input.trim().length > 0 && speech.listening !== 'voice';
+  const last = turns[turns.length - 1];
+
+  const startListening = (mode: ListenMode) => {
+    setError('');
+    if (speech.listening) {
+      const same = speech.listening === mode;
+      speech.stopListening();
+      if (same) return;
+    }
+    speech.listen(mode);
+  };
+
+  const goTo = (href: string) => {
+    setOn(false);
+    router.push(href);
+  };
+
+  const status = error
+    ? error
+    : speech.listening === 'dictate'
+      ? 'Listening. Your words appear in the field.'
+      : speech.listening === 'voice'
+        ? 'Listening. Mano will answer out loud.'
+        : busy
+          ? 'Mano is finding the answer.'
+          : speech.speaking
+            ? 'Reading the answer aloud.'
+            : '';
+
+  const renderTurn = (t: Turn) => (
+    <article key={t.id} className={styles.card}>
+      <p className={styles.question}>{t.question}</p>
+      <p className={styles.answer}>{t.answer}</p>
+      <div className={styles.card_actions}>
+        {t.source ? (
+          <button type="button" className={styles.link} onClick={() => goTo(t.source!.href)}>
+            Source: {t.source.label}
+          </button>
+        ) : null}
+        {speech.canSpeak ? (
+          <button type="button" className={styles.link} onClick={() => speech.speak(t.answer)}>
+            Read it aloud
+          </button>
+        ) : null}
+        {!on ? (
+          <button type="button" className={styles.link} onClick={() => setOn(true)}>
+            Hide the site and keep talking
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+
+  return (
+    <section
+      aria-label="Ask Mano"
+      className={`${styles.root} ${on ? styles.root_on : styles.root_docked} ${on && turns.length ? styles.root_thread : ''}`}
+    >
+      <div className={styles.inner}>
+        {!on && last ? renderTurn(last) : null}
+
+        <form
+          className={styles.field}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) void ask(input, false);
+          }}
+        >
+          <input
+            ref={inputRef}
+            className={styles.input}
+            type="text"
+            aria-label="Ask Mano"
+            placeholder={speech.listening ? 'Listening...' : 'Ask Mano'}
+            autoComplete="off"
+            maxLength={MAX_QUESTION}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          {speech.canListen ? (
+            <button
+              type="button"
+              className={`${styles.icon} ${speech.listening === 'dictate' ? styles.icon_active : ''}`}
+              aria-pressed={speech.listening === 'dictate'}
+              aria-label={speech.listening === 'dictate' ? 'Stop dictating' : 'Dictate your question'}
+              disabled={busy}
+              onClick={() => startListening('dictate')}
+            >
+              <Mic size={22} aria-hidden="true" />
+            </button>
+          ) : null}
+          {hasText || !speech.canListen ? (
+            <button type="submit" className={styles.icon} aria-label="Send" disabled={busy || !hasText}>
+              <ArrowUp size={22} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`${styles.icon} ${speech.listening === 'voice' ? styles.icon_active : ''}`}
+              aria-pressed={speech.listening === 'voice'}
+              aria-label={speech.listening === 'voice' ? 'Stop voice conversation' : 'Talk with Mano'}
+              disabled={busy}
+              onClick={() => startListening('voice')}
+            >
+              <AudioLines size={22} aria-hidden="true" />
+            </button>
+          )}
+        </form>
+
+        <div className={styles.below}>
+          <p className={`${styles.status} ${error ? styles.status_error : ''}`} role="status">
+            {status}
+            {speech.speaking && !error ? (
+              <button type="button" className={styles.link} onClick={speech.stopSpeaking}>
+                Stop reading
+              </button>
+            ) : null}
+          </p>
+          {on || last ? (
+            <p className={styles.notice}>
+              Mano answers only from this site. Your question is sent to Anthropic to write the answer, so leave out
+              personal details.
+            </p>
+          ) : null}
+        </div>
+
+        {on && turns.length ? (
+          <div className={styles.thread} aria-live="polite">
+            {[...turns].reverse().map(renderTurn)}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

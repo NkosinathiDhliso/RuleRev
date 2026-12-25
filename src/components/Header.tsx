@@ -9,11 +9,13 @@ import { BrandLogo } from './BrandLogo';
 import { NAV_LINKS, AUDIT_CTA_LABEL } from '@/lib/nav';
 import { SITE, bookCallHref } from '@/lib/site';
 import { track } from '@/lib/analytics';
+import { useMano } from './mano/ManoProvider';
 import styles from './Header.module.css';
 
 export function Header() {
   const pathname = usePathname() ?? '/';
   const [open, setOpen] = useState(false);
+  const mano = useMano();
 
   useEffect(() => {
     if (!open) return;
@@ -43,6 +45,7 @@ export function Header() {
             <span>{SITE.name}</span>
           </Link>
 
+          {mano.on ? null : (
           <div className={styles.nav_desktop}>
             {NAV_LINKS.map((link) => (
               <Link
@@ -55,7 +58,24 @@ export function Header() {
               </Link>
             ))}
           </div>
+          )}
 
+          <button
+            type="button"
+            role="switch"
+            aria-checked={mano.on}
+            className={styles.mano}
+            onClick={mano.toggle}
+          >
+            <span className={styles.mano_label}>Mano mode</span>
+            <span className={`${styles.mano_track} ${mano.on ? styles.mano_track_on : ''}`} aria-hidden="true">
+              <span className={styles.mano_knob} />
+            </span>
+            <span className={styles.mano_state}>{mano.on ? 'On' : 'Off'}</span>
+          </button>
+
+          {mano.on ? null : (
+          <>
           <div className={styles.cta_desktop}>
             <a
               href={bookCallHref()}
@@ -78,6 +98,8 @@ export function Header() {
           >
             <Menu size={18} aria-hidden="true" />
           </button>
+          </>
+          )}
         </nav>
       </header>
 

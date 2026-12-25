@@ -4,6 +4,7 @@ import { SplitWords } from '@/components/SplitWords';
 import { ContactForm } from '@/components/ContactForm';
 import { SITE, bookCallHref } from '@/lib/site';
 import { AUDIT_CTA_LABEL } from '@/lib/nav';
+import { CONTACT_LEDE, CONTACT_AUDIT, CONTACT_BASE } from '@/content/pages';
 import styles from './page.module.css';
 
 const TITLE = 'Book a Free Workflow Leak Audit | RuleRev South Africa';
@@ -24,8 +25,7 @@ export default function ContactPage() {
         <div className={styles.hero}>
           <SplitWords as="h1" className={styles.h1} text="Contact us" baseDelay={0} />
           <p className={styles.lede} data-animate="fade-up-sm" style={{ ['--d' as string]: '650ms' }}>
-            The quickest way to start is a free Workflow Leak Audit. If you would rather write to us first, use the form
-            below and we will reply within one business day.
+            {CONTACT_LEDE}
           </p>
         </div>
 
@@ -36,8 +36,7 @@ export default function ContactPage() {
             </span>
             <span className={styles.cta_title}>{AUDIT_CTA_LABEL}</span>
             <span className={styles.cta_meta}>
-              In a 30-minute online session we map one process that is costing time or creating compliance risk, and
-              show where automation would help. Choose a time that suits you.
+              {CONTACT_AUDIT}
             </span>
           </a>
         </div>
@@ -56,7 +55,7 @@ export default function ContactPage() {
           </div>
           <div>
             <p className={styles.meta_h3}>Based in</p>
-            <p className={styles.meta_body}>Midrand, Gauteng. We work with organisations across South Africa.</p>
+            <p className={styles.meta_body}>{CONTACT_BASE}</p>
           </div>
           <div>
             <p className={styles.meta_h3}>Hours</p>

@@ -7,6 +7,7 @@ import { FinalCTABand } from '@/components/FinalCTABand';
 import { SERVICES } from '@/content/services';
 import { SITE, HOME_TITLE, HOME_DESCRIPTION, bookCallHref } from '@/lib/site';
 import { AUDIT_CTA_LABEL } from '@/lib/nav';
+import { HOME_HERO, VALUES, STEPS, CERTIFICATIONS } from '@/content/pages';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -14,43 +15,6 @@ export const metadata: Metadata = {
   description: HOME_DESCRIPTION,
   alternates: { canonical: '/' },
 };
-
-const VALUES = [
-  {
-    title: 'Less time lost to handovers.',
-    body: 'Forms, approvals and registers move through one tracked workflow instead of inboxes and printouts.',
-  },
-  {
-    title: 'Compliance recorded as the work happens.',
-    body: 'Employment equity data, POPIA records and audit trails are captured in the process, not rebuilt before an audit.',
-  },
-  {
-    title: 'AI where it is ready to help.',
-    body: 'Copilot and AI agents are added once the underlying process is clean and well governed, not before.',
-  },
-];
-
-const STEPS = [
-  {
-    title: 'Workflow Leak Audit',
-    body: 'A free 30-minute session. We map one process that is costing time or creating compliance risk, and show where automation would help.',
-  },
-  {
-    title: 'Written scope',
-    body: 'What we will build, how long it will take and what it will cost in rand. You decide with the detail in front of you.',
-  },
-  {
-    title: 'Build and hand over',
-    body: 'We build in your Microsoft 365 environment, test with the people who will use it, and hand over documentation so your team can run it.',
-  },
-];
-
-const CERTIFICATIONS = [
-  'Microsoft Certified: Azure Solutions Architect Expert (AZ-305)',
-  'Microsoft Certified: DevOps Engineer Expert (AZ-400)',
-  'Microsoft Certified: Azure Fundamentals (AZ-900)',
-  'Google Project Management certificate',
-];
 
 const STANDING = [SITE.legalName, 'Registered Information Officer under POPIA'];
 
@@ -61,13 +25,8 @@ export default function HomePage() {
       <section className={styles.hero}>
         <div className="container-page">
           <div className={styles.hero_inner}>
-            <h1 className={styles.h1}>
-              Workflow automation for South African organisations that have outgrown paper, email and spreadsheets.
-            </h1>
-            <p className={styles.subhead}>
-              We design and build SharePoint and Power Platform solutions for organisations of 50 to 1,000 people, so
-              approvals, records and compliance reporting run on systems your staff already use.
-            </p>
+            <h1 className={styles.h1}>{HOME_HERO.title}</h1>
+            <p className={styles.subhead}>{HOME_HERO.subhead}</p>
             <div className={styles.hero_actions}>
               <Button href={bookCallHref()} variant="primary" size="lg" external>
                 {AUDIT_CTA_LABEL}
