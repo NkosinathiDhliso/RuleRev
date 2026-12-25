@@ -17,6 +17,9 @@ export type ManoProviderProps = {
   storageKey?: string;
 };
 
+/** The window name of the frame a section preview loads its page in. */
+export const PREVIEW_FRAME = 'mano-preview';
+
 type ManoContext = {
   on: boolean;
   setOn: (value: boolean) => void;
@@ -45,6 +48,8 @@ export function ManoProvider({
   const [on, setOnState] = useState(false);
 
   useEffect(() => {
+    // A page loaded inside a section preview always shows its content.
+    if (window.name === PREVIEW_FRAME) return;
     try {
       if (window.sessionStorage.getItem(storageKey) === 'on') setOnState(true);
     } catch {}
@@ -78,9 +83,10 @@ export function ManoProvider({
 /**
  * Wrap the site's own content in this. In Mano mode it is hidden, not
  * removed, so the content stays in the HTML for search engines and for the
- * indexer, and comes back instantly.
+ * indexer, and comes back instantly. `dockSpace` leaves room at the bottom
+ * of the site for a docked field (`<Mano dock />`).
  */
-export function ManoSite({ children, dockSpace = 96 }: { children: React.ReactNode; dockSpace?: number }) {
+export function ManoSite({ children, dockSpace = 0 }: { children: React.ReactNode; dockSpace?: number }) {
   const { on } = useMano();
   return (
     <div hidden={on} style={{ paddingBottom: on ? 0 : dockSpace }}>

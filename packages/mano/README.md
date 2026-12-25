@@ -18,6 +18,10 @@ and no licence has been chosen yet.
    to answer only from them, and returns the answer plus the section it cites.
 3. **The interface** is the switch, the question field (typing, dictation, voice conversation) and
    the answer cards.
+4. **The section preview** shows, under the newest answer, the part of the site the answer came
+   from: the real component with the site's own styles, forms included. It loads the page in a
+   same-origin frame and hides everything except that section. Links inside it open in the main
+   window.
 
 ## Setting it up
 
@@ -73,6 +77,8 @@ import { ManoProvider, ManoSite, ManoToggle, Mano } from '@rulerev/mano/react';
 
 - `ManoSite` wraps everything that should disappear in Mano mode. The content is hidden, not
   removed, so search engines and the indexer still see it.
+- The field appears only in Mano mode. `<Mano dock />` with `<ManoSite dockSpace={96}>` also
+  floats it at the bottom of the site when Mano mode is off.
 - `ManoProvider` accepts `navigate` (your router's navigate function), `assistant` (a different
   name) and `storageKey`.
 
@@ -93,13 +99,18 @@ Set any of these CSS custom properties above the components:
   which in Chrome sends audio to Google. Say so in your privacy notice.
 - **Voice support varies.** Browsers without speech recognition (Firefox) get typing only. Speech
   follows the page's `lang` attribute.
+- **Framing.** The section preview needs the site to allow framing itself. If you send
+  `X-Frame-Options` it must be `SAMEORIGIN`, and a CSP `frame-ancestors` must include `'self'`.
+  Without that the preview is left out and the source link still works.
+- **Sections.** A section is found by its `id`, or by its heading text when it has none. Give
+  important sections an `id` for stable links. Add `data-mano-section` to mark the block that
+  should be shown when the nearest `section`, `article` or `li` is not the right one.
 - **Microphone permission.** If the site sends a `Permissions-Policy` header, it must allow
   `microphone=(self)`.
 
 ## Not built yet
 
 - A plain web component, so sites that do not use React can add Mano with one tag.
-- Showing only the page section that holds the answer.
 - Filling the site's forms through conversation.
 - Other AI providers.
 - A shared store for rate limiting.

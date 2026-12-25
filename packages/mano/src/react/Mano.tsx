@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ManoReply } from '../types';
 import { MicIcon, SendIcon, WaveIcon } from './icons';
 import { useMano } from './ManoProvider';
+import { ManoPreview } from './ManoPreview';
 import { useSpeech, type ListenMode } from './useSpeech';
 import styles from './Mano.module.css';
 
@@ -12,10 +13,11 @@ type Turn = ManoReply & { id: number; question: string };
 const MAX_QUESTION = 500;
 
 /**
- * The question field. With Mano mode off it floats at the bottom of the site;
- * with Mano mode on it is the only thing on the page.
+ * The question field. With Mano mode on it is the only thing on the page.
+ * With Mano mode off it is not shown, unless `dock` asks for it to float at
+ * the bottom of the site.
  */
-export function Mano({ footnote }: { footnote?: string }) {
+export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boolean }) {
   const { on, setOn, endpoint, assistant, navigate } = useMano();
   const fallbackError = `${assistant} could not answer just now. Please try again.`;
   const [input, setInput] = useState('');
@@ -27,37 +29,40 @@ export function Mano({ footnote }: { footnote?: string }) {
   const speakRef = useRef<(text: string) => void>(() => {});
   turnsRef.current = turns;
 
-  const ask = useCallback(async (raw: string, readAloud: boolean) => {
-    const question = raw.trim().slice(0, MAX_QUESTION);
-    if (!question) return;
-    setBusy(true);
-    setError('');
-    setInput('');
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question,
-          history: turnsRef.current.slice(-4).map((t) => ({ q: t.question, a: t.answer })),
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
-      if (!res.ok || !data?.answer) {
-        setError(data?.message ?? fallbackError);
+  const ask = useCallback(
+    async (raw: string, readAloud: boolean) => {
+      const question = raw.trim().slice(0, MAX_QUESTION);
+      if (!question) return;
+      setBusy(true);
+      setError('');
+      setInput('');
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            history: turnsRef.current.slice(-4).map((t) => ({ q: t.question, a: t.answer })),
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
+        if (!res.ok || !data?.answer) {
+          setError(data?.message ?? fallbackError);
+          setInput(question);
+          return;
+        }
+        const answer = data.answer;
+        setTurns((prev) => [...prev, { id: Date.now(), question, answer, source: data.source ?? null }]);
+        if (readAloud) speakRef.current(answer);
+      } catch {
+        setError(fallbackError);
         setInput(question);
-        return;
+      } finally {
+        setBusy(false);
       }
-      const answer = data.answer;
-      setTurns((prev) => [...prev, { id: Date.now(), question, answer, source: data.source ?? null }]);
-      if (readAloud) speakRef.current(answer);
-    } catch {
-      setError(fallbackError);
-      setInput(question);
-    } finally {
-      setBusy(false);
-    }
-  }, [endpoint, fallbackError]);
+    },
+    [endpoint, fallbackError],
+  );
 
   const speech = useSpeech({
     onText: setInput,
@@ -108,34 +113,40 @@ export function Mano({ footnote }: { footnote?: string }) {
             ? 'Reading the answer aloud.'
             : '';
 
+  // Only the newest answer shows its section, so one page is loaded at a time.
   const renderTurn = (t: Turn) => (
-    <article key={t.id} className={styles.card}>
-      <p className={styles.question}>{t.question}</p>
-      <p className={styles.answer}>{t.answer}</p>
-      <div className={styles.card_actions}>
-        {t.source ? (
-          <button type="button" className={styles.link} onClick={() => goTo(t.source!.href)}>
-            Source: {t.source.label}
-          </button>
-        ) : null}
-        {speech.canSpeak ? (
-          <button type="button" className={styles.link} onClick={() => speech.speak(t.answer)}>
-            Read it aloud
-          </button>
-        ) : null}
-        {!on ? (
-          <button type="button" className={styles.link} onClick={() => setOn(true)}>
-            Hide the site and keep talking
-          </button>
-        ) : null}
-      </div>
-    </article>
+    <div key={t.id} className={styles.turn}>
+      <article className={styles.card}>
+        <p className={styles.question}>{t.question}</p>
+        <p className={styles.answer}>{t.answer}</p>
+        <div className={styles.card_actions}>
+          {t.source ? (
+            <button type="button" className={styles.link} onClick={() => goTo(t.source!.href)}>
+              Source: {t.source.label}
+            </button>
+          ) : null}
+          {speech.canSpeak ? (
+            <button type="button" className={styles.link} onClick={() => speech.speak(t.answer)}>
+              Read it aloud
+            </button>
+          ) : null}
+          {!on ? (
+            <button type="button" className={styles.link} onClick={() => setOn(true)}>
+              Hide the site and keep talking
+            </button>
+          ) : null}
+        </div>
+      </article>
+      {on && t === last && t.source?.find ? <ManoPreview source={t.source} onNavigate={goTo} /> : null}
+    </div>
   );
+
+  if (!on && !dock) return null;
 
   return (
     <section
       aria-label={`Ask ${assistant}`}
-      className={`${styles.root} ${on ? styles.root_on : styles.root_docked} ${on && turns.length ? styles.root_thread : ''}`}
+      className={`${on ? styles.root_on : styles.root_docked} ${on && turns.length ? styles.root_thread : ''}`}
     >
       <div className={styles.inner}>
         {!on && last ? renderTurn(last) : null}

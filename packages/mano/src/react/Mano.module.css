@@ -226,3 +226,21 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* One answer and, for the newest, the section of the site it came from. */
+.turn {
+  display: grid;
+  gap: 12px;
+}
+
+.preview {
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--mano-preview, transparent);
+}
+
+.preview_frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}

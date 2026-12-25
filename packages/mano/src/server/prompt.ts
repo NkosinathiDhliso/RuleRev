@@ -13,8 +13,13 @@ export type SiteIdentity = {
   style?: string[];
 };
 
-export function sourceKey(path: string, id: string | null): string {
-  return id ? `${path}#${id}` : path;
+/**
+ * The address the model cites for a section. A section with an id uses the
+ * page's own anchor; one with only a heading gets a position-based address.
+ */
+export function sourceKey(path: string, section: { id: string | null; heading: string }, index: number): string {
+  if (section.id) return `${path}#${section.id}`;
+  return section.heading ? `${path}@${index + 1}` : path;
 }
 
 /** Every address an answer may cite, built from what the indexer actually found. */
@@ -23,9 +28,11 @@ export function sourceMap(pages: ManoPage[]): Map<string, ManoSource> {
   for (const page of pages) {
     const pageLabel = page.sections.find((s) => s.heading)?.heading || page.title;
     map.set(page.path, { label: pageLabel, href: page.path });
-    for (const s of page.sections) {
-      if (s.id) map.set(sourceKey(page.path, s.id), { label: s.heading || pageLabel, href: sourceKey(page.path, s.id) });
-    }
+    page.sections.forEach((s, i) => {
+      const key = sourceKey(page.path, s, i);
+      if (s.id) map.set(key, { label: s.heading || pageLabel, href: key, find: { id: s.id } });
+      else if (s.heading) map.set(key, { label: s.heading, href: page.path, find: { heading: s.heading } });
+    });
   }
   return map;
 }
@@ -34,7 +41,7 @@ function renderPages(pages: ManoPage[]): string {
   return pages
     .map((page) => {
       const body = page.sections
-        .map((s) => `<section source="${sourceKey(page.path, s.id)}"${s.heading ? ` heading="${s.heading.replace(/"/g, "'")}"` : ''}>\n${s.text}\n</section>`)
+        .map((s, i) => `<section source="${sourceKey(page.path, s, i)}"${s.heading ? ` heading="${s.heading.replace(/"/g, "'")}"` : ''}>\n${s.text}\n</section>`)
         .join('\n');
       return `<page path="${page.path}" title="${page.title.replace(/"/g, "'")}">\n${body}\n</page>`;
     })
