@@ -71,7 +71,7 @@ export const SITE = {
     sensa: 'https://app.sensaai.co.za/',
     areacode: 'https://areacode.co.za',
   },
-  anthropicModel: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
+  anthropicModel: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
 } as const;
 
 export const HOME_TITLE = 'SharePoint Consultant South Africa | Power Automate | RuleRev';
