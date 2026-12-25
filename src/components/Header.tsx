@@ -64,14 +64,15 @@ export function Header() {
             type="button"
             role="switch"
             aria-checked={mano.on}
+            aria-label="Mano mode"
             className={styles.mano}
             onClick={mano.toggle}
           >
-            <span className={styles.mano_label}>Mano mode</span>
+            {mano.on ? null : <span className={styles.mano_label}>Mano mode</span>}
             <span className={`${styles.mano_track} ${mano.on ? styles.mano_track_on : ''}`} aria-hidden="true">
               <span className={styles.mano_knob} />
             </span>
-            <span className={styles.mano_state}>{mano.on ? 'On' : 'Off'}</span>
+            {mano.on ? null : <span className={styles.mano_state}>Off</span>}
           </button>
 
           {mano.on ? null : (
