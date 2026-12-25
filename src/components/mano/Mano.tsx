@@ -200,10 +200,7 @@ export function Mano() {
             ) : null}
           </p>
           {on || last ? (
-            <p className={styles.notice}>
-              Mano answers only from this site. Your question is sent to Anthropic to write the answer, so leave out
-              personal details.
-            </p>
+            <p className={styles.notice}>Mano answers only from this site.</p>
           ) : null}
         </div>
 
