@@ -1,8 +1,4 @@
-/*
- * Mano is the one place on the site with soft edges and filled surfaces
- * instead of ruled ones. That exception is recorded in
- * .kiro/steering/design-system.md under "Mano mode".
- */
+/* Mano surfaces: pills and rounded cards on flat tints, no borders. */
 
 .root_docked {
   position: fixed;

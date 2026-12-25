@@ -102,25 +102,21 @@ structural weight.
 - No shadows. Not soft, not elevated, not coloured. A border and a shadow on the same element is a
   named tell, and the document reference has no shadows in it at all.
 - No glassmorphism, no frosted layers, no gradient borders, no gradient mesh, no film grain.
-- `border-radius: 0` by default. Radius is opt-in per element with a reason, not a global default.
+- **Soft edges everywhere.** Changed in December 2026 by the founder's decision: the earlier
+  square-by-default rule is retired. Use the radius tokens in `globals.css` (`--radius-sm` 8px,
+  `--radius-md` 12px, `--radius-lg` 20px, `--radius-pill`). Do not hard-code `border-radius: 0`.
+- Prefer a flat tinted fill to an outline on new components. The header bar and its controls carry
+  no borders. Ruled tables and section rules in page content remain.
 - A left-border strip is permitted **only** to encode semantic state. It is prohibited on ordinary
   content cards, where it is one of the most reliable AI tells.
 
-### Mano mode (recorded exception)
+### Mano mode
 
 Mano is the site assistant: a switch in the header hides the pages and leaves one field where the
-visitor types or speaks a question. It deliberately breaks two rules above, decided in December 2026:
-
-- **Soft edges.** The field is a pill, its buttons are round, answer cards have a 20px radius and the
-  header switch is a pill. Reason: Mano is a conversational control, not a document, and it should
-  read as a different kind of thing from the pages it replaces.
-- **Fills instead of rules.** Mano surfaces use a flat tint (`#E2E7ED` for the field,
-  `--color-accent-soft` for answers) and no borders.
-
-Everything else still applies to Mano: no shadows, no gradients, the two type families, sentence
-case, AA contrast, visible focus, 44px targets, no emoji. The exception covers
-`src/components/mano/` and the `.mano*` rules in `Header.module.css` only. It is not a licence to
-round the rest of the site.
+visitor types or speaks a question. Its surfaces are pills and rounded cards on flat tints
+(`#E2E7ED` for the field, `--color-accent-soft` for answers), with no borders. All other rules
+apply: no shadows, no gradients, the two type families, sentence case, AA contrast, visible focus,
+44px targets, no emoji.
 
 ### Layout
 

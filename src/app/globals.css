@@ -37,11 +37,11 @@
   --font-sans: 'Public Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Source Serif 4', ui-serif, Georgia, 'Times New Roman', serif;
 
-  /* Square by default, per the document reference. Radius is opt-in per element
-     with a stated reason, never a global default. */
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
+  /* Soft edges everywhere (decided December 2026, replacing the earlier
+     square-by-default rule). Use these tokens; do not hard-code 0. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
 
   --shadow-focus: 0 0 0 3px rgba(31, 61, 92, 0.35);

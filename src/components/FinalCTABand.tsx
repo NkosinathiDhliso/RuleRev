@@ -46,7 +46,7 @@ export function FinalCTABand({
             alignItems: 'center',
             gap: 8,
             padding: '12px 18px',
-            borderRadius: 0,
+            borderRadius: 'var(--radius-md)',
             border: '1px solid rgba(255,255,255,0.32)',
             color: '#fff',
             fontSize: 15,
