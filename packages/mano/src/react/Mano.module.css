@@ -1,4 +1,9 @@
-/* Mano surfaces: pills and rounded cards on flat tints, no borders. */
+/*
+ * Mano surfaces: pills and rounded cards on flat tints, no borders.
+ * Theme it by setting these custom properties anywhere above the component:
+ *   --mano-accent, --mano-ink, --mano-muted, --mano-quiet,
+ *   --mano-field, --mano-card, --mano-answer-font
+ */
 
 .root_docked {
   position: fixed;
@@ -39,7 +44,7 @@
   gap: 2px;
   padding: 6px 10px 6px 24px;
   border-radius: 999px;
-  background: #e2e7ed;
+  background: var(--mano-field, #e2e7ed);
 }
 
 .field:focus-within {
@@ -56,7 +61,7 @@
   background: transparent;
   font: inherit;
   font-size: 17px;
-  color: var(--color-ink);
+  color: var(--mano-ink, #0a0a0a);
 }
 
 .input:focus {
@@ -64,7 +69,7 @@
 }
 
 .input::placeholder {
-  color: #4d5560;
+  color: var(--mano-quiet, #4d5560);
   opacity: 1;
 }
 
@@ -79,7 +84,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--color-accent);
+  color: var(--mano-accent, #1f3d5c);
   cursor: pointer;
 }
 
@@ -88,18 +93,18 @@
 }
 
 .icon:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--mano-accent, #1f3d5c);
   outline-offset: 2px;
 }
 
 .icon:disabled {
-  color: #4d5560;
+  color: var(--mano-quiet, #4d5560);
   cursor: default;
 }
 
 .icon_active,
 .icon_active:hover:not(:disabled) {
-  background: var(--color-accent);
+  background: var(--mano-accent, #1f3d5c);
   color: #fff;
 }
 
@@ -115,7 +120,7 @@
   align-items: center;
   gap: 0 14px;
   font-size: 14px;
-  color: var(--color-ink-soft);
+  color: var(--mano-muted, #33383d);
 }
 
 .status:empty {
@@ -124,7 +129,7 @@
 }
 
 .status_error {
-  color: var(--color-ink);
+  color: var(--mano-ink, #0a0a0a);
   font-weight: 600;
 }
 
@@ -140,7 +145,7 @@
   padding: 14px 24px 16px;
   text-align: center;
   font-size: 13px;
-  color: #4d5560;
+  color: var(--mano-quiet, #4d5560);
   background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -169,7 +174,7 @@
 }
 
 .card {
-  background: var(--color-accent-soft);
+  background: var(--mano-card, #eef1f5);
   border-radius: 20px;
   padding: 20px 24px 8px;
 }
@@ -184,15 +189,15 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #4d5560;
+  color: var(--mano-quiet, #4d5560);
 }
 
 .answer {
   margin: 6px 0 0;
-  font-family: var(--font-serif);
+  font-family: var(--mano-answer-font, inherit);
   font-size: 19px;
   line-height: 1.6;
-  color: var(--color-ink);
+  color: var(--mano-ink, #0a0a0a);
 }
 
 .card_actions {
@@ -210,14 +215,14 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--mano-accent, #1f3d5c);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .link:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--mano-accent, #1f3d5c);
   outline-offset: 2px;
   border-radius: 6px;
 }

@@ -2,6 +2,9 @@
   "name": "rulerev",
   "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "engines": {
     "node": ">=20.0.0"
   },
@@ -15,6 +18,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
     "@next/mdx": "^15.0.3",
+    "@rulerev/mano": "*",
     "@vercel/og": "^0.6.4",
     "gray-matter": "^4.0.3",
     "gsap": "^3.15.0",

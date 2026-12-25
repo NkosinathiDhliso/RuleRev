@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowUp, AudioLines, Mic } from 'lucide-react';
-import type { ManoReply } from '@/lib/mano';
+import type { ManoReply } from '../types';
+import { MicIcon, SendIcon, WaveIcon } from './icons';
 import { useMano } from './ManoProvider';
 import { useSpeech, type ListenMode } from './useSpeech';
 import styles from './Mano.module.css';
@@ -11,15 +10,14 @@ import styles from './Mano.module.css';
 type Turn = ManoReply & { id: number; question: string };
 
 const MAX_QUESTION = 500;
-const FALLBACK_ERROR = 'Mano could not answer just now. Please try again, or use the Contact page.';
 
 /**
- * The Ask Mano field. With Mano mode off it floats at the bottom of the site;
+ * The question field. With Mano mode off it floats at the bottom of the site;
  * with Mano mode on it is the only thing on the page.
  */
-export function Mano() {
-  const { on, setOn } = useMano();
-  const router = useRouter();
+export function Mano({ footnote }: { footnote?: string }) {
+  const { on, setOn, endpoint, assistant, navigate } = useMano();
+  const fallbackError = `${assistant} could not answer just now. Please try again.`;
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -36,7 +34,7 @@ export function Mano() {
     setError('');
     setInput('');
     try {
-      const res = await fetch('/api/mano', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -46,7 +44,7 @@ export function Mano() {
       });
       const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
       if (!res.ok || !data?.answer) {
-        setError(data?.message ?? FALLBACK_ERROR);
+        setError(data?.message ?? fallbackError);
         setInput(question);
         return;
       }
@@ -54,12 +52,12 @@ export function Mano() {
       setTurns((prev) => [...prev, { id: Date.now(), question, answer, source: data.source ?? null }]);
       if (readAloud) speakRef.current(answer);
     } catch {
-      setError(FALLBACK_ERROR);
+      setError(fallbackError);
       setInput(question);
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [endpoint, fallbackError]);
 
   const speech = useSpeech({
     onText: setInput,
@@ -95,7 +93,7 @@ export function Mano() {
 
   const goTo = (href: string) => {
     setOn(false);
-    router.push(href);
+    navigate(href);
   };
 
   const status = error
@@ -103,9 +101,9 @@ export function Mano() {
     : speech.listening === 'dictate'
       ? 'Listening. Your words appear in the field.'
       : speech.listening === 'voice'
-        ? 'Listening. Mano will answer out loud.'
+        ? `Listening. ${assistant} will answer out loud.`
         : busy
-          ? 'Mano is finding the answer.'
+          ? `${assistant} is finding the answer.`
           : speech.speaking
             ? 'Reading the answer aloud.'
             : '';
@@ -136,7 +134,7 @@ export function Mano() {
 
   return (
     <section
-      aria-label="Ask Mano"
+      aria-label={`Ask ${assistant}`}
       className={`${styles.root} ${on ? styles.root_on : styles.root_docked} ${on && turns.length ? styles.root_thread : ''}`}
     >
       <div className={styles.inner}>
@@ -153,7 +151,7 @@ export function Mano() {
             ref={inputRef}
             className={styles.input}
             type="text"
-            aria-label="Ask Mano"
+            aria-label={`Ask ${assistant}`}
             placeholder={speech.listening ? 'Listening...' : undefined}
             autoComplete="off"
             maxLength={MAX_QUESTION}
@@ -169,23 +167,23 @@ export function Mano() {
               disabled={busy}
               onClick={() => startListening('dictate')}
             >
-              <Mic size={22} aria-hidden="true" />
+              <MicIcon />
             </button>
           ) : null}
           {hasText || !speech.canListen ? (
             <button type="submit" className={styles.icon} aria-label="Send" disabled={busy || !hasText}>
-              <ArrowUp size={22} aria-hidden="true" />
+              <SendIcon />
             </button>
           ) : (
             <button
               type="button"
               className={`${styles.icon} ${speech.listening === 'voice' ? styles.icon_active : ''}`}
               aria-pressed={speech.listening === 'voice'}
-              aria-label={speech.listening === 'voice' ? 'Stop voice conversation' : 'Talk with Mano'}
+              aria-label={speech.listening === 'voice' ? 'Stop voice conversation' : `Talk with ${assistant}`}
               disabled={busy}
               onClick={() => startListening('voice')}
             >
-              <AudioLines size={22} aria-hidden="true" />
+              <WaveIcon />
             </button>
           )}
         </form>
@@ -207,7 +205,7 @@ export function Mano() {
           </div>
         ) : null}
       </div>
-      {on ? <p className={styles.footnote}>Mano answers only from this site.</p> : null}
+      {on ? <p className={styles.footnote}>{footnote ?? `${assistant} answers only from this site.`}</p> : null}
     </section>
   );
 }

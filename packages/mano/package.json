@@ -1,0 +1,20 @@
+{
+  "name": "@rulerev/mano",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mano mode: a switch that hides a website and answers visitors' questions from its own published pages.",
+  "license": "UNLICENSED",
+  "sideEffects": ["*.css"],
+  "exports": {
+    "./server": "./src/server/index.ts",
+    "./react": "./src/react/index.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.100.1",
+    "node-html-parser": "^7.0.1"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}

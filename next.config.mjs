@@ -13,6 +13,8 @@ const withMDX = createMDX({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The Mano library ships as TypeScript source inside this repo.
+  transpilePackages: ['@rulerev/mano'],
   pageExtensions: ['ts', 'tsx', 'mdx'],
   experimental: {
     mdxRs: false,

@@ -8,23 +8,13 @@
   pointer-events: none;
   width: max-content;
   max-width: calc(100% - 32px);
-  transition: transform 0.45s var(--ease-emphasized), opacity 0.3s ease;
+  transition: left 0.5s var(--ease-emphasized), transform 0.5s var(--ease-emphasized);
 }
 
-/* Scrolling down: slide up out of view. Scrolling up brings it back. */
-.header_hidden {
-  transform: translateX(-50%) translateY(calc(-100% - 24px));
-  opacity: 0;
-}
-
-.header_hidden .bar {
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header {
-    transition: none;
-  }
+/* Scrolling down: dock in the top-right corner as logo + menu button. */
+.header_docked {
+  left: calc(100% - 16px);
+  transform: translateX(-100%);
 }
 
 .bar {
@@ -284,83 +274,20 @@
   gap: 12px;
 }
 
-/* ─── Mano mode switch ───────────────────────────────────────────── */
-.mano {
+/* ─── Mano mode switch (from the Mano library) ─────────────────────
+   The switch takes its text colour from this slot, so it follows the
+   bar when the bar turns dark on hover. */
+.mano_slot {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
   font-family: var(--font-sans);
   font-size: 13.5px;
   color: var(--color-ink);
-  cursor: pointer;
-  white-space: nowrap;
   transition: color 0.4s var(--ease-emphasized);
-}
-
-.mano:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.mano_label {
-  font-weight: 500;
-}
-
-.mano_state {
-  min-width: 22px;
-  text-align: left;
-  color: var(--color-ink-soft);
-  transition: color 0.4s var(--ease-emphasized);
-}
-
-.mano_track {
-  position: relative;
-  display: block;
-  width: 44px;
-  height: 24px;
-  border-radius: 999px;
-  background: #6b7a89;
-  transition: background 0.2s ease;
-}
-
-.mano_track_on {
-  background: var(--color-accent);
-}
-
-.mano_knob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s ease;
-}
-
-.mano_track_on .mano_knob {
-  transform: translateX(20px);
 }
 
 @media (min-width: 880px) {
-  .bar:hover .mano,
-  .bar:hover .mano_state {
+  .bar:hover .mano_slot {
     color: #fff;
-  }
-
-  .bar:hover .mano_track_on {
-    background: #5b86b5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mano_track,
-  .mano_knob {
-    transition: none;
+    --mano-switch-on: #5b86b5;
   }
 }

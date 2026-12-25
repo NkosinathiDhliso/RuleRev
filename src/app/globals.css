@@ -67,6 +67,13 @@
   --mesh-dark-2: none;
   --mesh-dark-3: none;
   --grad-text: #1f3d5c;
+
+  /* Theme for the Mano library (packages/mano). */
+  --mano-accent: var(--color-accent);
+  --mano-ink: var(--color-ink);
+  --mano-muted: var(--color-ink-soft);
+  --mano-card: var(--color-accent-soft);
+  --mano-answer-font: var(--font-serif);
   --grad-border: var(--color-line-strong);
   --glow-azure: none;
   --glow-soft: none;

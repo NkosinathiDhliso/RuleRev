@@ -24,6 +24,11 @@ function recognitionCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** Speech follows the language the page declares, e.g. <html lang="en-ZA">. */
+function pageLang(): string {
+  return document.documentElement.lang || navigator.language || 'en';
+}
+
 export type ListenMode = 'dictate' | 'voice';
 
 type ListenOptions = {
@@ -62,7 +67,7 @@ export function useSpeech({ onText, onDone, onError }: ListenOptions) {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-ZA';
+    utterance.lang = pageLang();
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
     setSpeaking(true);
@@ -83,7 +88,7 @@ export function useSpeech({ onText, onDone, onError }: ListenOptions) {
       const rec = new Ctor();
       let heard = '';
       let failed = false;
-      rec.lang = 'en-ZA';
+      rec.lang = pageLang();
       rec.interimResults = true;
       rec.continuous = false;
       rec.onresult = (e) => {
