@@ -291,3 +291,245 @@
     --mano-switch-on: #5b86b5;
   }
 }
+
+/* ─── Docked (scrolled) state ────────────────────────────────────── */
+.brand_text,
+.nav_desktop,
+.cta_desktop,
+.mano_slot {
+  max-width: 480px;
+}
+
+.brand_text,
+.nav_desktop,
+.cta_desktop {
+  transition: max-width 0.5s var(--ease-emphasized), opacity 0.3s ease 0.15s,
+    margin 0.5s var(--ease-emphasized), padding 0.5s var(--ease-emphasized);
+}
+
+.mano_slot {
+  transition: color 0.4s var(--ease-emphasized), max-width 0.5s var(--ease-emphasized),
+    opacity 0.3s ease 0.15s, padding 0.5s var(--ease-emphasized);
+}
+
+.brand {
+  transition: color 0.4s var(--ease-emphasized), background 0.2s ease,
+    gap 0.5s var(--ease-emphasized), padding 0.5s var(--ease-emphasized);
+}
+
+.header_docked .brand {
+  gap: 0;
+  padding-inline: 10px;
+}
+
+.header_docked .brand_text,
+.header_docked .nav_desktop,
+.header_docked .cta_desktop,
+.header_docked .mano_slot {
+  max-width: 0;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition: max-width 0.5s var(--ease-emphasized), opacity 0.2s ease,
+    margin 0.5s var(--ease-emphasized), padding 0.5s var(--ease-emphasized),
+    visibility 0s linear 0.5s;
+}
+
+@media (min-width: 880px) {
+  .header_docked .menu_button {
+    display: inline-flex;
+  }
+
+  .bar:hover .menu_button {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header,
+  .brand,
+  .brand_text,
+  .nav_desktop,
+  .cta_desktop,
+  .mano_slot,
+  .header_docked .brand_text,
+  .header_docked .nav_desktop,
+  .header_docked .cta_desktop,
+  .header_docked .mano_slot {
+    transition: none;
+  }
+}
+
+/* ─── Icon rail under the docked pill ────────────────────────────── */
+.mini {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 17, 22, 0.88);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  transform-origin: top right;
+  animation: mini-in 0.25s var(--ease-emphasized) both;
+}
+
+.mini_item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  transition: color 0.2s ease, background 0.2s ease, filter 0.2s ease;
+}
+
+.mini_item:hover,
+.mini_item:focus-visible,
+.mini_item_active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mini_item svg {
+  flex-shrink: 0;
+}
+
+/* Space, not a line, between the services and the other pages. */
+.mini_item_gap {
+  margin-top: 10px;
+}
+
+.mini_item_cta {
+  color: #fff;
+  background: linear-gradient(135deg, var(--grad-deep), var(--grad-mid));
+}
+
+.mini_item_cta:hover,
+.mini_item_cta:focus-visible {
+  background: linear-gradient(135deg, var(--grad-deep), var(--grad-mid));
+  filter: brightness(1.15);
+}
+
+/* The name of an icon, shown beside it on hover or keyboard focus. */
+.mini_tip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 17, 22, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(6px, -50%);
+  transition: opacity 0.15s ease, transform 0.2s var(--ease-emphasized);
+}
+
+.mini_item:hover .mini_tip,
+.mini_item:focus-visible .mini_tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* Touch screens cannot hover: show each name beside its icon instead. */
+@media (hover: none) {
+  .mini {
+    border-radius: var(--radius-lg);
+  }
+
+  .mini_item {
+    width: auto;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 14px 0 9px;
+  }
+
+  .mini_tip {
+    position: static;
+    padding: 0;
+    background: none;
+    font-weight: 400;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mini-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini {
+    animation: none;
+  }
+
+  .mini_tip {
+    transition: none;
+  }
+}
+
+/* ─── Icon links in the full bar ─────────────────────────────────── */
+.nav_icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.nav_icon svg {
+  flex-shrink: 0;
+}
+
+/* Space, not a line, between the services and the other pages. */
+.nav_icon_gap {
+  margin-left: 10px;
+}
+
+/* The name of an icon, shown under it on hover or keyboard focus. */
+.nav_tip {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 17, 22, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  transition: opacity 0.15s ease, transform 0.2s var(--ease-emphasized);
+}
+
+.nav_icon:hover .nav_tip,
+.nav_icon:focus-visible .nav_tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav_tip {
+    transition: none;
+  }
+}
