@@ -21,10 +21,15 @@ export type ManoField = {
   /** text, email, tel, textarea, select, radio, checkbox, date and so on. */
   type: string;
   required: boolean;
+  /** The field's autocomplete hint, when it has one. */
+  autocomplete?: string;
   options?: { value: string; label: string }[];
 };
 
 export type ManoForm = { fields: ManoField[]; button?: string };
+
+/** A form and where it is, as the endpoint lists them for a GET request. */
+export type ManoListedForm = ManoForm & { source: ManoSource };
 
 export type ManoFill = { fields: { name: string; label: string; value: string }[] };
 

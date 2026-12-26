@@ -1,8 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ATTACH_ACCEPT, ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, prepareAttachment, toHistory } from '../attachment';
-import type { ManoAttachment, ManoFill, ManoReply } from '../types';
+import { ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, DOCUMENT_ACCEPT, prepareAttachment, toHistory } from '../attachment';
+import {
+  detailsFrom,
+  DETAILS_ACCEPT,
+  DETAILS_NOTICE,
+  DETAILS_QUESTION,
+  DETAILS_SAVED,
+  fillFromDetails,
+  isDetailsFile,
+  loadForms,
+  readDetails,
+  sameSource,
+  saveDetails,
+  type Details,
+} from '../details';
+import { mergeFilled } from '../fill';
+import { readValues } from '../preview';
+import type { ManoAttachment, ManoFill, ManoListedForm, ManoReply } from '../types';
 import { ClipIcon, MicIcon, SendIcon, WaveIcon } from './icons';
 import { useMano } from './ManoProvider';
 import { ManoPreview } from './ManoPreview';
@@ -10,7 +26,7 @@ import { useSpeech, type ListenMode } from './useSpeech';
 import styles from './Mano.module.css';
 
 // `filled` is everything put into the cited form so far, not only this turn's values.
-type Turn = ManoReply & { id: number; question: string; attachment?: string; filled?: ManoFill['fields'] };
+type Turn = ManoReply & { id: number; question: string; attachment?: string; said?: string; filled?: ManoFill['fields']; choices?: ManoListedForm[] };
 
 const MAX_QUESTION = 500;
 
@@ -19,8 +35,20 @@ const MAX_QUESTION = 500;
  * With Mano mode off it is not shown, unless `dock` asks for it to float at
  * the bottom of the site. `documents` adds a button to attach a PDF or photo
  * that forms are filled from; the endpoint must allow documents too.
+ * `savedDetails` lets visitors keep their everyday details in a file and fill
+ * forms from it on their own device.
  */
-export function Mano({ footnote, dock = false, documents = false }: { footnote?: string; dock?: boolean; documents?: boolean }) {
+export function Mano({
+  footnote,
+  dock = false,
+  documents = false,
+  savedDetails = false,
+}: {
+  footnote?: string;
+  dock?: boolean;
+  documents?: boolean;
+  savedDetails?: boolean;
+}) {
   const { on, setOn, endpoint, assistant, navigate } = useMano();
   const fallbackError = `${assistant} could not answer just now. Please try again.`;
   const [input, setInput] = useState('');
@@ -30,7 +58,10 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
   const [attachment, setAttachment] = useState<ManoAttachment | null>(null);
   const [notice, setNotice] = useState(false);
   const [reading, setReading] = useState(false);
-  const noticeRead = useRef(false);
+  const [info, setInfo] = useState('');
+  const [section, setSection] = useState<HTMLElement | null>(null);
+  const detailsRef = useRef<Details>({});
+  const noticeRead = useRef(!documents);
   const fileRef = useRef<HTMLInputElement>(null);
   const turnsRef = useRef<Turn[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,6 +74,7 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
       if (!question && !doc) return;
       setBusy(true);
       setError('');
+      setInfo('');
       setInput('');
       setNotice(false);
       setReading(doc !== null);
@@ -66,15 +98,11 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
         const source = data.source ?? null;
         // Used once, then forgotten. After an error it stays, ready to try again.
         if (doc) setAttachment(null);
-      setTurns((prev) => {
-        let filled: ManoFill['fields'] | undefined;
-        if (source && data.fill?.fields?.length) {
-          const earlier = [...prev].reverse().find((t) => t.filled && t.source?.href === source.href)?.filled ?? [];
-          const names = new Set(data.fill.fields.map((f) => f.name));
-          filled = [...earlier.filter((f) => !names.has(f.name)), ...data.fill.fields];
-        }
-        return [...prev, { id: Date.now(), question, attachment: doc?.name, answer, source, fill: data.fill, filled }];
-      });
+        const fill = data.fill;
+        setTurns((prev) => [
+          ...prev,
+          { id: Date.now(), question, attachment: doc?.name, answer, source, fill, filled: mergeFilled(prev, source, fill) },
+        ]);
         if (readAloud) speakRef.current(answer);
       } catch {
         setError(fallbackError);
@@ -127,12 +155,63 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
   const attach = async (file: File | undefined) => {
     if (!file) return;
     setError('');
+    setInfo('');
+    if (savedDetails && (isDetailsFile(file) || !documents)) return openDetails(file);
     try {
       setAttachment(await prepareAttachment(file));
       inputRef.current?.focus();
     } catch (e) {
       setAttachment(null);
       setError(e instanceof AttachmentError ? e.message : 'That file could not be read.');
+    }
+  };
+
+  /** Fill a form from the visitor's own details. Nothing in them leaves the page. */
+  const fillForm = (form: ManoListedForm, attachedName?: string) => {
+    const open = sameSource(form.source, turnsRef.current[turnsRef.current.length - 1]?.source) ? section : null;
+    const current = open ? readValues(open, form.fields.map((f) => f.name)) : {};
+    const { answer, fill } = fillFromDetails(form, detailsRef.current, current);
+    const { source } = form;
+    setTurns((prev) => [
+      ...prev,
+      { id: Date.now(), question: '', said: DETAILS_QUESTION, attachment: attachedName, answer, source, fill, filled: mergeFilled(prev, source, fill) },
+    ]);
+  };
+
+  const openDetails = async (file: File) => {
+    setBusy(true);
+    try {
+      detailsRef.current = await readDetails(file);
+      const forms = await loadForms(endpoint);
+      if (!forms.length) throw new AttachmentError('There is no form on this site to fill in.');
+      // The form on screen, or the only one there is; otherwise the visitor picks.
+      const form = forms.find((f) => sameSource(f.source, last?.source)) ?? (forms.length === 1 ? forms[0] : null);
+      if (form) fillForm(form, file.name);
+      else {
+        setTurns((prev) => [
+          ...prev,
+          { id: Date.now(), question: '', said: DETAILS_QUESTION, attachment: file.name, answer: 'Which form should I fill in?', source: null, choices: forms },
+        ]);
+      }
+    } catch (e) {
+      setError(e instanceof AttachmentError ? e.message : 'That file could not be read.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const keepDetails = async () => {
+    setError('');
+    setInfo('');
+    try {
+      const form = (await loadForms(endpoint)).find((f) => sameSource(f.source, last?.source));
+      const found = form && section ? detailsFrom(form, readValues(section, form.fields.map((f) => f.name))) : {};
+      if (!Object.keys(found).length) throw new AttachmentError('There is nothing to save yet. Fill in your name or email first.');
+      detailsRef.current = { ...detailsRef.current, ...found };
+      saveDetails(detailsRef.current);
+      setInfo(DETAILS_SAVED);
+    } catch (e) {
+      setError(e instanceof AttachmentError ? e.message : 'Your details could not be saved.');
     }
   };
 
@@ -153,7 +232,7 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
             : `${assistant} is finding the answer.`
           : speech.speaking
             ? 'Reading the answer aloud.'
-            : '';
+            : info;
 
   // Only the newest answer shows its section, so one page is loaded at a time.
   const renderTurn = (t: Turn) => (
@@ -167,6 +246,18 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
         </p>
       ) : null}
         <div className={styles.card_actions}>
+          {t === last
+            ? t.choices?.map((form) => (
+                <button key={form.source.href + form.source.label} type="button" className={styles.link} onClick={() => fillForm(form, t.attachment)}>
+                  {form.source.label}
+                </button>
+              ))
+            : null}
+          {savedDetails && on && t === last && section?.querySelector('form') ? (
+            <button type="button" className={styles.link} onClick={() => void keepDetails()}>
+              Save my details for next time
+            </button>
+          ) : null}
           {t.source ? (
             <button type="button" className={styles.link} onClick={() => goTo(t.source!.href)}>
               Source: {t.source.label}
@@ -215,12 +306,12 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          {documents ? (
+          {documents || savedDetails ? (
             <>
               <button
                 type="button"
                 className={styles.icon}
-                aria-label="Attach a document to fill in a form"
+                aria-label={documents ? 'Attach a document to fill in a form' : 'Attach your Mano file'}
                 aria-expanded={notice}
                 disabled={busy}
                 onClick={() => (noticeRead.current ? chooseFile() : setNotice(!notice))}
@@ -231,7 +322,7 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
                 ref={fileRef}
                 type="file"
                 hidden
-                accept={ATTACH_ACCEPT}
+                accept={[documents && DOCUMENT_ACCEPT, savedDetails && DETAILS_ACCEPT].filter(Boolean).join(',')}
                 onChange={(e) => {
                   void attach(e.target.files?.[0]);
                   // So the same file can be chosen again.
@@ -272,7 +363,10 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
 
         {notice ? (
           <div className={styles.notice} role="group" aria-label="Before you attach a document">
-            <p>{ATTACH_NOTICE}</p>
+            <p>
+              {ATTACH_NOTICE}
+              {savedDetails ? ` ${DETAILS_NOTICE}` : ''}
+            </p>
             <div className={styles.card_actions}>
               <button type="button" className={styles.link} onClick={chooseFile}>
                 Choose a file
@@ -312,6 +406,8 @@ export function Mano({ footnote, dock = false, documents = false }: { footnote?:
                 source={last.source}
                 onNavigate={goTo}
                 fill={last.filled}
+                latest={last.fill?.fields}
+                onSection={setSection}
               />
             ) : null}
             {[...turns].reverse().slice(1).map(renderTurn)}

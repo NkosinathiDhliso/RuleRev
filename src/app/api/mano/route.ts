@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
  * only from them. Set a spend limit on the API key in the Anthropic Console:
  * the library's rate limit slows abuse but is not a cap.
  */
-export const POST = createManoHandler({
+const handler = createManoHandler({
   site: {
     name: SITE.name,
     about: 'a South African consultancy that builds SharePoint and Power Platform workflow automation',
@@ -23,3 +23,5 @@ export const POST = createManoHandler({
   model: SITE.anthropicModel,
   documents: true,
 });
+
+export { handler as GET, handler as POST };

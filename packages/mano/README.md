@@ -28,6 +28,9 @@ and no licence has been chosen yet.
    answer. The visitor checks it and presses the form's own button. Mano never submits a form.
 6. **Documents (optional).** A visitor can attach a PDF or photo, such as a company profile or CV.
    Mano fills in what it finds and asks only for what is missing.
+7. **The Mano file (optional).** A visitor can save their everyday details from a form they have
+   filled in, as a small file, and attach it later on any site with Mano. The form is filled on
+   their own device: the details are not sent to the endpoint or the AI.
 
 ## Setting it up
 
@@ -40,7 +43,7 @@ works as a Next.js route, a Netlify or Vercel function, or a Cloudflare Worker.
 // Next.js: src/app/api/mano/route.ts
 import { createManoHandler } from '@rulerev/mano/server';
 
-export const POST = createManoHandler({
+const handler = createManoHandler({
   site: {
     name: 'Example Co',
     about: 'a bakery in Cape Town',
@@ -49,6 +52,8 @@ export const POST = createManoHandler({
   },
   model: process.env.ANTHROPIC_MODEL!,
 });
+
+export { handler as GET, handler as POST };
 ```
 
 Set `ANTHROPIC_API_KEY` in the server environment. Until it is set, the endpoint tells visitors
@@ -144,7 +149,21 @@ To change the limits, pass an object instead of `true`:
 
 The browser itself refuses anything over 4 MB, so a higher `maxBytes` has no effect there.
 
-### 5. Theme
+### 5. The Mano file
+
+Turn it on with `<Mano savedDetails />`, or `<mano-mode saved-details>`. The endpoint must answer
+`GET` as well as `POST`: `GET` lists the site's forms and needs no API key, so this part works even
+before the AI is switched on.
+
+The file is plain JSON and can hold only these details: name, first and last name, email, phone,
+organisation, role, registration number, VAT number, website, address, city, province, postal code
+and country. Sensitive fields are never saved.
+
+Fields are matched by their `autocomplete` attribute first, then by an English label or field name.
+On a site in another language, set `autocomplete` on your fields; it helps browsers and screen
+readers too. Fields that already hold something are left alone.
+
+### 6. Theme
 
 Set any of these CSS custom properties above the components:
 
@@ -178,12 +197,15 @@ Set any of these CSS custom properties above the components:
   Anthropic's own retention terms apply. Sensitive form fields are never filled, and card numbers
   and South African ID numbers are caught even in general fields, but if they are in the document
   the AI still receives them. Photos are redrawn first, which removes location data.
+- **The Mano file is not encrypted.** Anyone who opens it can read it, and Mano says so when saving.
+  Once a form is filled, the page can read what is in it, as with any form. Later questions tell
+  the AI which fields were filled, by label, but not what is in them.
 - **Microphone permission.** If the site sends a `Permissions-Policy` header, it must allow
   `microphone=(self)`.
 
 ## Not built yet
 
-- A file of saved details that fills forms on the visitor's own device, without the AI.
+- A browser extension, so a Mano file could fill forms on sites that do not have Mano.
 - A hosted copy of `mano.js`. For now each site builds and serves the file itself.
 - Other AI providers.
 - A shared store for rate limiting.

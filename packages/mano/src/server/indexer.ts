@@ -112,6 +112,8 @@ export function extractForm(form: HTMLElement): ManoForm | null {
     }
     if (byName.has(name)) continue;
     const field: ManoField = { name, label, type, required };
+    const autocomplete = el.getAttribute('autocomplete');
+    if (autocomplete && !/^(on|off)$/i.test(autocomplete)) field.autocomplete = autocomplete.toLowerCase();
     if (type === 'select') {
       field.options = el
         .querySelectorAll('option')

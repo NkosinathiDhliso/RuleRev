@@ -9,16 +9,23 @@ type Props = {
   source: ManoSource;
   /** Called when the visitor follows a link inside the previewed section. */
   onNavigate: (href: string) => void;
-  /** Values to put into the form in this section. */
+  /** Everything put into the form in this section so far. */
   fill?: ManoFill['fields'];
+  /** Only what the newest answer adds. */
+  latest?: ManoFill['fields'];
+  /** Called with the section once it is showing, and with null when it goes away. */
+  onSection?: (section: HTMLElement | null) => void;
 };
 
 /** One section of the site, shown on its own. See ../preview.ts for how. */
-export function ManoPreview({ source, onNavigate, fill }: Props) {
+export function ManoPreview({ source, onNavigate, fill, latest, onSection }: Props) {
   const [ready, setReady] = useState<{ win: Window; unit: HTMLElement } | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const navigateRef = useRef(onNavigate);
   navigateRef.current = onNavigate;
+  const sectionRef = useRef(onSection);
+  sectionRef.current = onSection;
+  const filledIn = useRef<HTMLElement | null>(null);
   const [height, setHeight] = useState(0);
   const [failed, setFailed] = useState(false);
   const page = source.href.split('#')[0];
@@ -28,21 +35,33 @@ export function ManoPreview({ source, onNavigate, fill }: Props) {
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    return watchPreview(
+    const stop = watchPreview(
       frame,
       { id, heading },
       {
-        onReady: (win, unit) => setReady({ win, unit }),
+        onReady: (win, unit) => {
+          setReady({ win, unit });
+          sectionRef.current?.(unit);
+        },
         onHeight: setHeight,
         onFail: () => setFailed(true),
         onNavigate: (href) => navigateRef.current(href),
       },
     );
+    return () => {
+      stop();
+      sectionRef.current?.(null);
+    };
   }, [page, id, heading]);
 
   useEffect(() => {
-    if (ready && fill?.length) applyFill(ready.win, ready.unit, fill);
-  }, [ready, fill]);
+    if (!ready) return;
+    // A form just loaded gets everything. After that only new values go in, so
+    // anything the visitor has corrected by hand stays corrected.
+    const values = filledIn.current === ready.unit ? latest : fill;
+    filledIn.current = ready.unit;
+    if (values?.length) applyFill(ready.win, ready.unit, values);
+  }, [ready, fill, latest]);
 
   if (failed) return null;
   return (

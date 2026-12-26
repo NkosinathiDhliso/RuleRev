@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type { ManoError, ManoPage, ManoReply } from '../types';
+import { checkFill } from '../fill';
+import type { ManoError, ManoListedForm, ManoPage, ManoReply } from '../types';
 import { DOCUMENT_DEFAULTS, documentBlock, readDocument, type DocumentOptions, type ManoDocument } from './document';
 import { indexSite, type IndexOptions } from './indexer';
-import { buildSystemPrompt, checkFill, fillTool, formMap, parseReply, sourceMap, type SiteIdentity } from './prompt';
+import { buildSystemPrompt, fillTool, formMap, parseReply, sourceMap, type SiteIdentity } from './prompt';
 import { createLimiter, DEFAULT_LIMITS, type Limits } from './rateLimit';
 
 export type ManoHandlerConfig = {
@@ -28,7 +29,7 @@ export type ManoHandlerConfig = {
 
 type Turn = { q: string; a: string };
 
-function json(body: ManoReply | ManoError, status = 200): Response {
+function json(body: ManoReply | ManoError | { forms: ManoListedForm[] }, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
@@ -46,6 +47,10 @@ function clientId(req: Request): string {
  * Builds the endpoint that answers questions. It takes and returns the web
  * standard Request and Response, so the same handler runs as a Next.js route,
  * a Netlify or Vercel function, a Cloudflare Worker, or behind any Node server.
+ *
+ * POST answers a question. GET lists the site's forms, which the browser needs
+ * to fill one from a visitor's saved details. GET takes nothing from the
+ * visitor and does not use the AI, so it works without an API key.
  */
 export function createManoHandler(config: ManoHandlerConfig) {
   const assistant = config.site.assistant ?? 'Mano';
@@ -95,7 +100,16 @@ export function createManoHandler(config: ManoHandlerConfig) {
     return { question: q, history: turns, document: document ?? null };
   }
 
+  async function listForms(req: Request): Promise<Response> {
+    const pages = await pagesFor(req);
+    if (pages.length === 0) {
+      return json({ error: 'unavailable', message: `${assistant} could not read this site just now.${contact}` }, 502);
+    }
+    return json({ forms: [...formMap(pages, sourceMap(pages)).values()].map(({ form, source }) => ({ ...form, source })) });
+  }
+
   return async function handle(req: Request): Promise<Response> {
+    if (req.method === 'GET') return listForms(req);
     let parsed: ReturnType<typeof readBody>;
     try {
       const text = Number(req.headers.get('content-length') ?? 0) > maxBody ? null : await req.text();

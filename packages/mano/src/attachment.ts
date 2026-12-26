@@ -7,11 +7,11 @@ import type { ManoAttachment } from './types';
 
 /** The largest document accepted, before encoding. Serverless hosts cap a whole request at about 6 MB. */
 export const MAX_DOCUMENT_BYTES = 4_000_000;
-export const ATTACH_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
+export const DOCUMENT_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
 /** Sent as the question when a visitor attaches a document and types nothing. */
 export const ATTACH_QUESTION = 'Fill in the form from the document I attached.';
 export const ATTACH_NOTICE =
-  "Your document goes to Anthropic's AI to fill in the form. This site does not keep it. Please do not attach IDs or bank statements.";
+  "A document goes to Anthropic's AI to fill in the form. This site does not keep it. Please do not attach IDs or bank statements.";
 
 const MAX_IMAGE_SIDE = 2000;
 
@@ -68,7 +68,10 @@ export async function prepareAttachment(file: File): Promise<ManoAttachment> {
   throw new AttachmentError('Attach a PDF or a photo.');
 }
 
-/** Earlier turns as the endpoint takes them. Documents are never sent a second time. */
-export function toHistory(turns: { question: string; answer: string; attachment?: string }[]): { q: string; a: string }[] {
-  return turns.slice(-4).map((t) => ({ q: t.question || ATTACH_QUESTION, a: t.answer }));
+/**
+ * Earlier turns as the endpoint takes them. Documents are never sent a second
+ * time. `said` stands in when the visitor typed nothing.
+ */
+export function toHistory(turns: { question: string; answer: string; said?: string }[]): { q: string; a: string }[] {
+  return turns.slice(-4).map((t) => ({ q: t.question || t.said || ATTACH_QUESTION, a: t.answer }));
 }

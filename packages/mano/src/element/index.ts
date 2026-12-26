@@ -11,10 +11,25 @@
  * The --mano-* theme variables still reach in.
  */
 
-import { applyFill, MAX_FORM_HEIGHT, MAX_HEIGHT, PREVIEW_FRAME, watchPreview } from '../preview';
-import { ATTACH_ACCEPT, ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, prepareAttachment, toHistory } from '../attachment';
+import { applyFill, MAX_FORM_HEIGHT, MAX_HEIGHT, PREVIEW_FRAME, readValues, watchPreview } from '../preview';
+import { ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, DOCUMENT_ACCEPT, prepareAttachment, toHistory } from '../attachment';
+import {
+  detailsFrom,
+  DETAILS_ACCEPT,
+  DETAILS_NOTICE,
+  DETAILS_QUESTION,
+  DETAILS_SAVED,
+  fillFromDetails,
+  isDetailsFile,
+  loadForms,
+  readDetails,
+  sameSource,
+  saveDetails,
+  type Details,
+} from '../details';
+import { mergeFilled } from '../fill';
 import { createSpeech, type ListenMode, type Speech } from '../speech';
-import type { ManoAttachment, ManoFill, ManoReply, ManoSource } from '../types';
+import type { ManoAttachment, ManoFill, ManoListedForm, ManoReply, ManoSource } from '../types';
 // The build loads these two files as text, not as class-name maps.
 import manoStyles from '../react/Mano.module.css';
 import toggleStyles from '../react/ManoToggle.module.css';
@@ -28,7 +43,7 @@ const DEFAULT_HIDE = 'main, footer';
 const HIDDEN_ATTR = 'data-mano-off';
 
 // `filled` is everything put into the cited form so far, not only this turn's values.
-type Turn = ManoReply & { id: number; question: string; attachment?: string; filled?: ManoFill['fields'] };
+type Turn = ManoReply & { id: number; question: string; attachment?: string; said?: string; filled?: ManoFill['fields']; choices?: ManoListedForm[] };
 
 /* ---- Shared on/off state: one per page, whatever number of elements. ---- */
 
@@ -130,8 +145,11 @@ class ManoMode extends HTMLElement {
   private attachment: ManoAttachment | null = null;
   private reading = false;
   private noticeRead = false;
+  private info = '';
+  private details: Details = {};
+  private keep: HTMLButtonElement | null = null;
   private speech: Speech | null = null;
-  private preview: { key: string; stop: () => void; fill: () => void } | null = null;
+  private preview: { key: string; stop: () => void; fill: () => void; section: () => HTMLElement | null } | null = null;
   private sync = () => this.modeChanged();
 
   // Built once, on first connection.
@@ -199,12 +217,15 @@ class ManoMode extends HTMLElement {
     });
     this.input.addEventListener('input', () => this.update());
     this.clip = iconButton('button', CLIP);
-    this.clip.setAttribute('aria-label', 'Attach a document to fill in a form');
+    const documents = this.hasAttribute('documents');
+    const savedDetails = this.hasAttribute('saved-details');
+    this.noticeRead = !documents;
+    this.clip.setAttribute('aria-label', documents ? 'Attach a document to fill in a form' : 'Attach your Mano file');
     this.clip.addEventListener('click', () => {
       if (this.noticeRead) this.chooseFile();
       else this.showNotice(this.notice.hidden);
     });
-    this.file = el('input', { type: 'file', hidden: '', accept: ATTACH_ACCEPT });
+    this.file = el('input', { type: 'file', hidden: '', accept: [documents && DOCUMENT_ACCEPT, savedDetails && DETAILS_ACCEPT].filter(Boolean).join(',') });
     this.file.addEventListener('change', () => {
       void this.attach(this.file.files?.[0]);
       // So the same file can be chosen again.
@@ -213,7 +234,7 @@ class ManoMode extends HTMLElement {
     this.notice = el(
       'div',
       { class: 'notice', role: 'group', 'aria-label': 'Before you attach a document', hidden: '' },
-      el('p', {}, ATTACH_NOTICE),
+      el('p', {}, savedDetails ? `${ATTACH_NOTICE} ${DETAILS_NOTICE}` : ATTACH_NOTICE),
       el(
         'div',
         { class: 'card_actions' },
@@ -288,12 +309,71 @@ class ManoMode extends HTMLElement {
   private async attach(file: File | undefined) {
     if (!file) return;
     this.error = '';
+    this.info = '';
+    if (this.hasAttribute('saved-details') && (isDetailsFile(file) || !this.hasAttribute('documents'))) return this.openDetails(file);
     try {
       this.setAttachment(await prepareAttachment(file));
       this.input.focus();
     } catch (e) {
       this.setAttachment(null);
       this.error = e instanceof AttachmentError ? e.message : 'That file could not be read.';
+    }
+    this.update();
+  }
+
+  private get last(): Turn | undefined {
+    return this.turns[this.turns.length - 1];
+  }
+
+  /** Fill a form from the visitor's own details. Nothing in them leaves the page. */
+  private fillForm(form: ManoListedForm, attachment?: string) {
+    const open = sameSource(form.source, this.last?.source) ? this.preview?.section() : null;
+    const current = open ? readValues(open, form.fields.map((f) => f.name)) : {};
+    const { answer, fill } = fillFromDetails(form, this.details, current);
+    const { source } = form;
+    const filled = mergeFilled(this.turns, source, fill);
+    this.turns.push({ id: Date.now(), question: '', said: DETAILS_QUESTION, attachment, answer, source, fill, filled });
+    this.renderThread();
+    this.update();
+  }
+
+  private async openDetails(file: File) {
+    this.busy = true;
+    this.reading = false;
+    this.update();
+    try {
+      this.details = await readDetails(file);
+      const forms = await loadForms(this.endpoint);
+      if (!forms.length) throw new AttachmentError('There is no form on this site to fill in.');
+      // The form on screen, or the only one there is; otherwise the visitor picks.
+      const form = forms.find((f) => sameSource(f.source, this.last?.source)) ?? (forms.length === 1 ? forms[0] : null);
+      if (form) this.fillForm(form, file.name);
+      else {
+        const answer = 'Which form should I fill in?';
+        this.turns.push({ id: Date.now(), question: '', said: DETAILS_QUESTION, attachment: file.name, answer, source: null, choices: forms });
+        this.renderThread();
+      }
+    } catch (e) {
+      this.error = e instanceof AttachmentError ? e.message : 'That file could not be read.';
+    } finally {
+      this.busy = false;
+      this.update();
+    }
+  }
+
+  private async keepDetails() {
+    this.error = '';
+    this.info = '';
+    try {
+      const form = (await loadForms(this.endpoint)).find((f) => sameSource(f.source, this.last?.source));
+      const section = this.preview?.section();
+      const found = form && section ? detailsFrom(form, readValues(section, form.fields.map((f) => f.name))) : {};
+      if (!Object.keys(found).length) throw new AttachmentError('There is nothing to save yet. Fill in your name or email first.');
+      this.details = { ...this.details, ...found };
+      saveDetails(this.details);
+      this.info = DETAILS_SAVED;
+    } catch (e) {
+      this.error = e instanceof AttachmentError ? e.message : 'Your details could not be saved.';
     }
     this.update();
   }
@@ -341,6 +421,7 @@ class ManoMode extends HTMLElement {
     this.reading = doc !== null;
     this.showNotice(false);
     this.error = '';
+    this.info = '';
     this.input.value = '';
     this.update();
     try {
@@ -362,12 +443,7 @@ class ManoMode extends HTMLElement {
       const source = data.source ?? null;
       // Used once, then forgotten. After an error it stays, ready to try again.
       if (doc) this.setAttachment(null);
-      let filled: ManoFill['fields'] | undefined;
-      if (source && data.fill?.fields?.length) {
-        const earlier = [...this.turns].reverse().find((t) => t.filled && t.source?.href === source.href)?.filled ?? [];
-        const names = new Set(data.fill.fields.map((f) => f.name));
-        filled = [...earlier.filter((f) => !names.has(f.name)), ...data.fill.fields];
-      }
+      const filled = mergeFilled(this.turns, source, data.fill);
       this.turns.push({ id: Date.now(), question, attachment: doc?.name, answer: data.answer, source, fill: data.fill, filled });
       this.renderThread();
       if (readAloud) this.speech?.speak(data.answer);
@@ -406,7 +482,7 @@ class ManoMode extends HTMLElement {
     this.voice.hidden = showSend;
     this.send.hidden = !showSend;
     this.send.disabled = this.busy || !canSend;
-    this.clip.hidden = !this.hasAttribute('documents');
+    this.clip.hidden = !this.hasAttribute('documents') && !this.hasAttribute('saved-details');
     this.clip.disabled = this.busy;
 
     const text = this.error
@@ -421,7 +497,7 @@ class ManoMode extends HTMLElement {
               : `${assistant} is finding the answer.`
             : speech.speaking
               ? 'Reading the answer aloud.'
-              : '';
+              : this.info;
     this.status.className = this.error ? 'status status_error' : 'status';
     // Left with no children when there is nothing to say, so it takes no space.
     this.status.replaceChildren(...(text ? [text] : []));
@@ -451,6 +527,13 @@ class ManoMode extends HTMLElement {
     }
     const actions = el('div', { class: 'card_actions' });
     const source = turn.source;
+    if (turn === this.last) {
+      for (const form of turn.choices ?? []) actions.append(this.linkButton(form.source.label, () => this.fillForm(form, turn.attachment)));
+      // Shown once the section is on screen and turns out to hold a form.
+      this.keep = this.linkButton('Save my details for next time', () => void this.keepDetails());
+      this.keep.hidden = true;
+      actions.append(this.keep);
+    }
     if (source) actions.append(this.linkButton(`Source: ${source.label}`, () => this.goTo(source.href)));
     if (this.speech?.state().canSpeak) actions.append(this.linkButton('Read it aloud', () => this.speech?.speak(turn.answer)));
     article.append(actions);
@@ -482,6 +565,11 @@ class ManoMode extends HTMLElement {
       if (source && find) this.preview = this.mountPreview(key, source, find);
     }
     this.preview?.fill();
+    this.showKeep();
+  }
+
+  private showKeep() {
+    if (this.keep) this.keep.hidden = !this.hasAttribute('saved-details') || !this.preview?.section()?.querySelector('form');
   }
 
   private mountPreview(key: string, source: ManoSource, find: NonNullable<ManoSource['find']>) {
@@ -490,13 +578,19 @@ class ManoMode extends HTMLElement {
     let height = 0;
     let ready: { win: Window; unit: HTMLElement } | null = null;
 
-    const newestFill = () => this.turns[this.turns.length - 1]?.filled;
+    let filledIn = false;
+    const newestFill = () => this.last?.filled;
     const resize = () => {
       frame.style.height = `${Math.min(height, newestFill()?.length ? MAX_FORM_HEIGHT : MAX_HEIGHT)}px`;
     };
     const fill = () => {
-      const fields = newestFill();
-      if (ready && fields?.length) applyFill(ready.win, ready.unit, fields);
+      if (ready) {
+        // A form just loaded gets everything. After that only new values go in,
+        // so anything the visitor has corrected by hand stays corrected.
+        const fields = filledIn ? this.last?.fill?.fields : newestFill();
+        filledIn = true;
+        if (fields?.length) applyFill(ready.win, ready.unit, fields);
+      }
       resize();
     };
 
@@ -506,6 +600,7 @@ class ManoMode extends HTMLElement {
       onReady: (win, unit) => {
         ready = { win, unit };
         fill();
+        this.showKeep();
       },
       onHeight: (value) => {
         height = value;
@@ -516,7 +611,7 @@ class ManoMode extends HTMLElement {
       onNavigate: (href) => this.goTo(href),
     });
     frame.src = source.href.split('#')[0];
-    return { key, stop, fill };
+    return { key, stop, fill, section: () => ready?.unit ?? null };
   }
 }
 

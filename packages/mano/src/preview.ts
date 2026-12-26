@@ -107,6 +107,17 @@ export function applyFill(win: Window, unit: HTMLElement, fields: ManoFill['fiel
   }
 }
 
+/** What the named controls hold now, including anything typed by hand. */
+export function readValues(unit: HTMLElement, names: string[]): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const el of Array.from(unit.querySelectorAll<HTMLInputElement>('input, select, textarea'))) {
+    const name = el.getAttribute('name') ?? el.id;
+    if (!names.includes(name) || name in values || el.type === 'radio' || el.type === 'checkbox') continue;
+    if (el.value.trim()) values[name] = el.value.trim();
+  }
+  return values;
+}
+
 export type PreviewHandlers = {
   /** The section was found and everything around it is hidden. */
   onReady: (win: Window, unit: HTMLElement) => void;
