@@ -68,7 +68,7 @@
   --mesh-dark-3: none;
   --grad-text: #1f3d5c;
 
-  /* Theme for the Mano library (packages/mano). */
+  /* Theme for the Mano library (@rulerev/mano). */
   --mano-accent: var(--color-accent);
   --mano-ink: var(--color-ink);
   --mano-muted: var(--color-ink-soft);
