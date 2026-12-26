@@ -1,0 +1,18 @@
+/* A stand-in site. Nothing here is Mano's: it only sets the theme variables. */
+:root {
+  --mano-accent: #14532d;
+  --mano-card: #ecf3ee;
+  --mano-field: #e3ebe5;
+  --mano-switch-on: #4ade80;
+}
+html { background: #fff; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #111; line-height: 1.6; }
+header { position: fixed; inset: 0 0 auto 0; z-index: 50; display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: #14532d; color: #fff; }
+header a { color: inherit; text-decoration: none; }
+header .brand { font-weight: 700; margin-right: auto; }
+main { max-width: 720px; margin: 0 auto; padding: 96px 24px 48px; }
+section { margin: 0 0 40px; padding: 24px; border-radius: 20px; background: #f3f5f4; }
+footer { padding: 24px; text-align: center; color: #444; }
+label { display: block; margin: 12px 0 4px; font-weight: 600; }
+input, select, textarea { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 0; border-radius: 12px; background: #fff; font: inherit; }
+button[type='submit'] { margin-top: 16px; padding: 12px 24px; border: 0; border-radius: 999px; background: #14532d; color: #fff; font: inherit; cursor: pointer; }

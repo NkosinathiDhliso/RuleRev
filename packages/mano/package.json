@@ -4,10 +4,15 @@
   "private": true,
   "description": "Mano mode: a switch that hides a website and answers visitors' questions from its own published pages.",
   "license": "UNLICENSED",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     "./server": "./src/server/index.ts",
     "./react": "./src/react/index.ts"
+  },
+  "scripts": {
+    "build:element": "esbuild src/element/index.ts --bundle --format=iife --minify --target=es2020 --loader:.css=text --loader:.module.css=text --outfile=dist/mano.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
@@ -16,5 +21,8 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

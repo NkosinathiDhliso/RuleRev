@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { PREVIEW_FRAME } from '../preview';
 
 export type ManoProviderProps = {
   children: React.ReactNode;
@@ -16,9 +17,6 @@ export type ManoProviderProps = {
   /** Where the on/off choice is remembered for the browser tab. */
   storageKey?: string;
 };
-
-/** The window name of the frame a section preview loads its page in. */
-export const PREVIEW_FRAME = 'mano-preview';
 
 type ManoContext = {
   on: boolean;

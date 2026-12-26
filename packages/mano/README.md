@@ -86,7 +86,46 @@ import { ManoProvider, ManoSite, ManoToggle, Mano } from '@rulerev/mano/react';
 - `ManoProvider` accepts `navigate` (your router's navigate function), `assistant` (a different
   name) and `storageKey`.
 
-### 3. Theme
+### 3. The interface (any other site)
+
+For sites that do not use React: WordPress, plain HTML, Vue, anything. Build the file with
+`npm run build:element -w @rulerev/mano`, put `packages/mano/dist/mano.js` on the site, then add
+one script and two elements to every page:
+
+```html
+<script src="/mano.js" defer></script>
+
+<header>
+  <mano-toggle></mano-toggle>
+</header>
+<mano-mode endpoint="/api/mano"></mano-mode>
+<main>...</main>
+<footer>...</footer>
+```
+
+It has the same features as the React interface, except the docked field. The site still needs the
+endpoint from step 1, on the same origin.
+
+| `<mano-mode>` attribute | Default | Purpose |
+| --- | --- | --- |
+| `endpoint` | `/api/mano` | The URL of the endpoint |
+| `hide` | `main, footer` | CSS selector for what disappears in Mano mode |
+| `assistant` | `Mano` | A different name |
+| `footnote` | "Mano answers only from this site." | The line at the bottom |
+| `storage-key` | `mano:mode` | Where the on/off choice is remembered |
+
+- `data-mano-site` on any other element hides it too. An element that contains the switch or the
+  field is never hidden, so keep both outside `main`.
+- `<mano-toggle label="...">` changes the switch's text.
+- `<mano-mode>` sends two events. `mano-change` has `detail.on`. `mano-navigate` has
+  `detail.href`; call `preventDefault()` on it to use your own router.
+- Styles are kept inside the elements, so the site's CSS and Mano's do not affect each other. A
+  content security policy must allow inline styles (`style-src 'unsafe-inline'`).
+
+`example/` is a plain HTML site that uses it. It has no endpoint, so it shows the interface but
+does not answer.
+
+### 4. Theme
 
 Set any of these CSS custom properties above the components:
 
@@ -120,6 +159,6 @@ Set any of these CSS custom properties above the components:
 
 ## Not built yet
 
-- A plain web component, so sites that do not use React can add Mano with one tag.
+- A hosted copy of `mano.js`. For now each site builds and serves the file itself.
 - Other AI providers.
 - A shared store for rate limiting.

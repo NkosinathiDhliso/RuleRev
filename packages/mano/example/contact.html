@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact | Green Door Bakery</title>
+    <link rel="stylesheet" href="site.css" />
+    <!-- Mano: one script, then the two elements below. -->
+    <script src="../dist/mano.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Green Door Bakery</a>
+      <a href="index.html">Home</a>
+      <a href="contact.html">Contact</a>
+      <mano-toggle></mano-toggle>
+    </header>
+    <mano-mode endpoint="/api/mano"></mano-mode>
+    <main>
+      <h1>Contact</h1>
+      <section id="order">
+        <h2>Order ahead</h2>
+        <form action="#" method="post">
+          <input type="hidden" name="form-name" value="order" />
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" required />
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required />
+          <label for="loaf">Loaf</label>
+          <select id="loaf" name="loaf">
+            <option value="">Choose one</option>
+            <option value="sourdough">Sourdough</option>
+            <option value="rye">Rye</option>
+            <option value="seed">Seed</option>
+          </select>
+          <label><input type="checkbox" name="sliced" style="width: auto" /> Sliced</label>
+          <label for="card">Card number</label>
+          <input id="card" name="card_number" type="text" autocomplete="cc-number" />
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes" rows="3"></textarea>
+          <button type="submit">Send order</button>
+        </form>
+      </section>
+    </main>
+    <footer>Green Door Bakery</footer>
+  </body>
+</html>

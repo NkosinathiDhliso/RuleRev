@@ -1,35 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createSpeech, type ListenMode, type Speech, type SpeechState } from '../speech';
 
-/* The Web Speech recognition API is not in TypeScript's DOM types. */
-type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
-type RecognitionEvent = { results: ArrayLike<RecognitionResult> };
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: RecognitionEvent) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-};
-type RecognitionCtor = new () => Recognition;
-
-function recognitionCtor(): RecognitionCtor | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-/** Speech follows the language the page declares, e.g. <html lang="en-ZA">. */
-function pageLang(): string {
-  return document.documentElement.lang || navigator.language || 'en';
-}
-
-export type ListenMode = 'dictate' | 'voice';
+export type { ListenMode } from '../speech';
 
 type ListenOptions = {
   /** Called as words arrive, with everything heard so far. */
@@ -39,93 +13,32 @@ type ListenOptions = {
   onError: (message: string) => void;
 };
 
-/** Speech in (recognition) and speech out (read-aloud), using the browser's own engines. */
+/** Speech in (recognition) and speech out (read-aloud), as React state. */
 export function useSpeech({ onText, onDone, onError }: ListenOptions) {
-  const [canListen, setCanListen] = useState(false);
-  const [canSpeak, setCanSpeak] = useState(false);
-  const [listening, setListening] = useState<ListenMode | null>(null);
-  const [speaking, setSpeaking] = useState(false);
-  const recognition = useRef<Recognition | null>(null);
+  const [state, setState] = useState<SpeechState>({ canListen: false, canSpeak: false, listening: null, speaking: false });
+  const speech = useRef<Speech | null>(null);
   const handlers = useRef({ onText, onDone, onError });
   handlers.current = { onText, onDone, onError };
 
   useEffect(() => {
-    setCanListen(recognitionCtor() !== null);
-    setCanSpeak('speechSynthesis' in window);
+    const created = createSpeech({
+      onText: (text) => handlers.current.onText(text),
+      onDone: (text, mode) => handlers.current.onDone(text, mode),
+      onError: (message) => handlers.current.onError(message),
+      onChange: setState,
+    });
+    speech.current = created;
+    setState(created.state());
     return () => {
-      recognition.current?.abort();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      created.destroy();
+      speech.current = null;
     };
   }, []);
 
-  const stopSpeaking = useCallback(() => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    setSpeaking(false);
-  }, []);
+  const listen = useCallback((mode: ListenMode) => speech.current?.listen(mode), []);
+  const stopListening = useCallback(() => speech.current?.stopListening(), []);
+  const speak = useCallback((text: string) => speech.current?.speak(text), []);
+  const stopSpeaking = useCallback(() => speech.current?.stopSpeaking(), []);
 
-  const speak = useCallback((text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = pageLang();
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  }, []);
-
-  const stopListening = useCallback(() => {
-    recognition.current?.stop();
-  }, []);
-
-  const listen = useCallback(
-    (mode: ListenMode) => {
-      const Ctor = recognitionCtor();
-      if (!Ctor) return;
-      recognition.current?.abort();
-      stopSpeaking();
-
-      const rec = new Ctor();
-      let heard = '';
-      let failed = false;
-      rec.lang = pageLang();
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.onresult = (e) => {
-        heard = Array.from(e.results)
-          .map((r) => r[0].transcript)
-          .join(' ')
-          .trim();
-        handlers.current.onText(heard);
-      };
-      rec.onerror = (e) => {
-        if (e.error === 'aborted') return;
-        failed = true;
-        handlers.current.onError(
-          e.error === 'not-allowed' || e.error === 'service-not-allowed'
-            ? 'Microphone blocked.'
-            : e.error === 'no-speech'
-              ? 'Nothing heard.'
-              : 'Voice unavailable.',
-        );
-      };
-      rec.onend = () => {
-        if (recognition.current === rec) recognition.current = null;
-        setListening(null);
-        if (!failed) handlers.current.onDone(heard, mode);
-      };
-      recognition.current = rec;
-      setListening(mode);
-      try {
-        rec.start();
-      } catch {
-        recognition.current = null;
-        setListening(null);
-        handlers.current.onError('Voice unavailable.');
-      }
-    },
-    [stopSpeaking],
-  );
-
-  return { canListen, canSpeak, listening, speaking, listen, stopListening, speak, stopSpeaking };
+  return { ...state, listen, stopListening, speak, stopSpeaking };
 }
