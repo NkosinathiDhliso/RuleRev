@@ -14,8 +14,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
+    "@netlify/blobs": "^10.7.13",
     "@next/mdx": "^15.0.3",
-    "@rulerev/mano": "github:NkosinathiDhliso/mano#v0.1.0",
+    "@rulerev/mano": "github:NkosinathiDhliso/mano#v0.2.0",
     "@vercel/og": "^0.6.4",
     "gray-matter": "^4.0.3",
     "gsap": "^3.15.0",
