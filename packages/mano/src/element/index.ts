@@ -12,8 +12,9 @@
  */
 
 import { applyFill, MAX_FORM_HEIGHT, MAX_HEIGHT, PREVIEW_FRAME, watchPreview } from '../preview';
+import { ATTACH_ACCEPT, ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, prepareAttachment, toHistory } from '../attachment';
 import { createSpeech, type ListenMode, type Speech } from '../speech';
-import type { ManoFill, ManoReply, ManoSource } from '../types';
+import type { ManoAttachment, ManoFill, ManoReply, ManoSource } from '../types';
 // The build loads these two files as text, not as class-name maps.
 import manoStyles from '../react/Mano.module.css';
 import toggleStyles from '../react/ManoToggle.module.css';
@@ -27,7 +28,7 @@ const DEFAULT_HIDE = 'main, footer';
 const HIDDEN_ATTR = 'data-mano-off';
 
 // `filled` is everything put into the cited form so far, not only this turn's values.
-type Turn = ManoReply & { id: number; question: string; filled?: ManoFill['fields'] };
+type Turn = ManoReply & { id: number; question: string; attachment?: string; filled?: ManoFill['fields'] };
 
 /* ---- Shared on/off state: one per page, whatever number of elements. ---- */
 
@@ -78,6 +79,7 @@ const svg = (paths: string) =>
   `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const MIC = svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/>');
 const WAVE = svg('<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>');
+const CLIP = svg('<path d="M21 11.5l-8.8 8.8a5.5 5.5 0 0 1-7.8-7.8l8.8-8.8a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.8 1.8 0 0 1-2.6-2.6l8.1-8.1"/>');
 const SEND = svg('<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>');
 
 function iconButton(type: 'button' | 'submit', icon: string): HTMLButtonElement {
@@ -125,6 +127,9 @@ class ManoMode extends HTMLElement {
   private turns: Turn[] = [];
   private busy = false;
   private error = '';
+  private attachment: ManoAttachment | null = null;
+  private reading = false;
+  private noticeRead = false;
   private speech: Speech | null = null;
   private preview: { key: string; stop: () => void; fill: () => void } | null = null;
   private sync = () => this.modeChanged();
@@ -132,6 +137,10 @@ class ManoMode extends HTMLElement {
   // Built once, on first connection.
   private section!: HTMLElement;
   private input!: HTMLInputElement;
+  private clip!: HTMLButtonElement;
+  private file!: HTMLInputElement;
+  private notice!: HTMLDivElement;
+  private attached!: HTMLDivElement;
   private mic!: HTMLButtonElement;
   private send!: HTMLButtonElement;
   private voice!: HTMLButtonElement;
@@ -189,6 +198,30 @@ class ManoMode extends HTMLElement {
       maxlength: String(MAX_QUESTION),
     });
     this.input.addEventListener('input', () => this.update());
+    this.clip = iconButton('button', CLIP);
+    this.clip.setAttribute('aria-label', 'Attach a document to fill in a form');
+    this.clip.addEventListener('click', () => {
+      if (this.noticeRead) this.chooseFile();
+      else this.showNotice(this.notice.hidden);
+    });
+    this.file = el('input', { type: 'file', hidden: '', accept: ATTACH_ACCEPT });
+    this.file.addEventListener('change', () => {
+      void this.attach(this.file.files?.[0]);
+      // So the same file can be chosen again.
+      this.file.value = '';
+    });
+    this.notice = el(
+      'div',
+      { class: 'notice', role: 'group', 'aria-label': 'Before you attach a document', hidden: '' },
+      el('p', {}, ATTACH_NOTICE),
+      el(
+        'div',
+        { class: 'card_actions' },
+        this.linkButton('Choose a file', () => this.chooseFile()),
+        this.linkButton('Cancel', () => this.showNotice(false)),
+      ),
+    );
+    this.attached = el('div', { class: 'attached', hidden: '' });
     this.mic = iconButton('button', MIC);
     this.mic.addEventListener('click', () => this.startListening('dictate'));
     this.send = iconButton('submit', SEND);
@@ -196,10 +229,10 @@ class ManoMode extends HTMLElement {
     this.voice = iconButton('button', WAVE);
     this.voice.addEventListener('click', () => this.startListening('voice'));
 
-    const form = el('form', { class: 'field' }, this.input, this.mic, this.send, this.voice);
+    const form = el('form', { class: 'field' }, this.input, this.clip, this.file, this.mic, this.send, this.voice);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      if (!this.busy) void this.ask(this.input.value, false);
+      if (!this.busy) void this.ask(this.input.value, false, this.attachment);
     });
 
     this.status = el('p', { class: 'status', role: 'status' });
@@ -213,7 +246,7 @@ class ManoMode extends HTMLElement {
     this.section = el(
       'section',
       { 'aria-label': label, class: 'root_on' },
-      el('div', { class: 'inner' }, form, el('div', { class: 'below' }, this.status), this.thread),
+      el('div', { class: 'inner' }, form, this.notice, this.attached, el('div', { class: 'below' }, this.status), this.thread),
       this.footnote,
     );
     root.append(el('style', {}, `${HOST_CSS} ${MANO_CSS}`), this.section);
@@ -241,6 +274,43 @@ class ManoMode extends HTMLElement {
     this.dispatchEvent(new CustomEvent('mano-change', { detail: { on }, bubbles: true }));
   }
 
+  private showNotice(show: boolean) {
+    this.notice.hidden = !show;
+    this.clip.setAttribute('aria-expanded', String(show));
+  }
+
+  private chooseFile() {
+    this.noticeRead = true;
+    this.showNotice(false);
+    this.file.click();
+  }
+
+  private async attach(file: File | undefined) {
+    if (!file) return;
+    this.error = '';
+    try {
+      this.setAttachment(await prepareAttachment(file));
+      this.input.focus();
+    } catch (e) {
+      this.setAttachment(null);
+      this.error = e instanceof AttachmentError ? e.message : 'That file could not be read.';
+    }
+    this.update();
+  }
+
+  private setAttachment(attachment: ManoAttachment | null) {
+    this.attachment = attachment;
+    this.attached.hidden = !attachment;
+    this.attached.replaceChildren();
+    if (!attachment) return;
+    const remove = this.linkButton('Remove', () => {
+      if (this.busy) return;
+      this.setAttachment(null);
+      this.update();
+    });
+    this.attached.append(el('span', { class: 'attached_name' }, attachment.name), remove);
+  }
+
   private startListening(mode: ListenMode) {
     const speech = this.speech;
     if (!speech) return;
@@ -263,11 +333,13 @@ class ManoMode extends HTMLElement {
     if (this.dispatchEvent(event)) window.location.assign(href);
   }
 
-  private async ask(raw: string, readAloud: boolean) {
+  private async ask(raw: string, readAloud: boolean, doc: ManoAttachment | null = null) {
     const question = raw.trim().slice(0, MAX_QUESTION);
-    if (!question) return;
+    if (!question && !doc) return;
     const fallback = `${this.assistant} could not answer just now. Please try again.`;
     this.busy = true;
+    this.reading = doc !== null;
+    this.showNotice(false);
     this.error = '';
     this.input.value = '';
     this.update();
@@ -276,8 +348,9 @@ class ManoMode extends HTMLElement {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          question,
-          history: this.turns.slice(-4).map((t) => ({ q: t.question, a: t.answer })),
+          question: question || ATTACH_QUESTION,
+          history: toHistory(this.turns),
+          ...(doc ? { document: { type: doc.type, data: doc.data } } : {}),
         }),
       });
       const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
@@ -287,13 +360,15 @@ class ManoMode extends HTMLElement {
         return;
       }
       const source = data.source ?? null;
+      // Used once, then forgotten. After an error it stays, ready to try again.
+      if (doc) this.setAttachment(null);
       let filled: ManoFill['fields'] | undefined;
       if (source && data.fill?.fields?.length) {
         const earlier = [...this.turns].reverse().find((t) => t.filled && t.source?.href === source.href)?.filled ?? [];
         const names = new Set(data.fill.fields.map((f) => f.name));
         filled = [...earlier.filter((f) => !names.has(f.name)), ...data.fill.fields];
       }
-      this.turns.push({ id: Date.now(), question, answer: data.answer, source, fill: data.fill, filled });
+      this.turns.push({ id: Date.now(), question, attachment: doc?.name, answer: data.answer, source, fill: data.fill, filled });
       this.renderThread();
       if (readAloud) this.speech?.speak(data.answer);
     } catch {
@@ -310,8 +385,8 @@ class ManoMode extends HTMLElement {
     if (!this.shadowRoot) return;
     const speech = this.speech?.state() ?? { canListen: false, canSpeak: false, listening: null, speaking: false };
     const { assistant } = this;
-    const hasText = this.input.value.trim().length > 0 && speech.listening !== 'voice';
-    const showSend = hasText || !speech.canListen;
+    const canSend = (this.input.value.trim().length > 0 || this.attachment !== null) && speech.listening !== 'voice';
+    const showSend = canSend || !speech.canListen;
 
     this.section.className = this.turns.length ? 'root_on root_thread' : 'root_on';
     if (speech.listening) this.input.setAttribute('placeholder', 'Listening...');
@@ -330,7 +405,9 @@ class ManoMode extends HTMLElement {
     this.mic.hidden = !speech.canListen;
     this.voice.hidden = showSend;
     this.send.hidden = !showSend;
-    this.send.disabled = this.busy || !hasText;
+    this.send.disabled = this.busy || !canSend;
+    this.clip.hidden = !this.hasAttribute('documents');
+    this.clip.disabled = this.busy;
 
     const text = this.error
       ? this.error
@@ -339,7 +416,9 @@ class ManoMode extends HTMLElement {
         : talking
           ? `Listening. ${assistant} will answer out loud.`
           : this.busy
-            ? `${assistant} is finding the answer.`
+            ? this.reading
+              ? `${assistant} is reading your document.`
+              : `${assistant} is finding the answer.`
             : speech.speaking
               ? 'Reading the answer aloud.'
               : '';
@@ -363,7 +442,7 @@ class ManoMode extends HTMLElement {
     const article = el(
       'article',
       { class: 'card' },
-      el('p', { class: 'question' }, turn.question),
+      el('p', { class: 'question' }, [turn.question, turn.attachment].filter(Boolean).join(' · ')),
       el('p', { class: 'answer' }, turn.answer),
     );
     if (turn.fill) {

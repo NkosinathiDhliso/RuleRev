@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wholesale | Green Door Bakery</title>
+    <link rel="stylesheet" href="site.css" />
+    <!-- Mano: one script, then the two elements below. -->
+    <script src="../dist/mano.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Green Door Bakery</a>
+      <a href="index.html">Home</a>
+      <a href="wholesale.html">Wholesale</a>
+      <a href="contact.html">Contact</a>
+      <mano-toggle></mano-toggle>
+    </header>
+    <mano-mode endpoint="/api/mano" documents></mano-mode>
+    <main>
+      <h1>Wholesale</h1>
+      <section id="apply">
+        <h2>Apply for a wholesale account</h2>
+        <form action="#" method="post">
+          <label for="company">Registered company name</label>
+          <input id="company" name="company" type="text" required />
+          <label for="trading_as">Trading name</label>
+          <input id="trading_as" name="trading_as" type="text" />
+          <label for="reg_number">Company registration number</label>
+          <input id="reg_number" name="reg_number" type="text" required />
+          <label for="vat_number">VAT number</label>
+          <input id="vat_number" name="vat_number" type="text" />
+          <label for="industry">Type of business</label>
+          <select id="industry" name="industry" required>
+            <option value="">Choose one</option>
+            <option value="cafe">Cafe or restaurant</option>
+            <option value="shop">Shop</option>
+            <option value="hotel">Hotel</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="address">Delivery address</label>
+          <textarea id="address" name="address" rows="3" required></textarea>
+          <label for="city">City</label>
+          <input id="city" name="city" type="text" required />
+          <label for="postal_code">Postal code</label>
+          <input id="postal_code" name="postal_code" type="text" required />
+          <label for="contact_name">Contact person</label>
+          <input id="contact_name" name="contact_name" type="text" required />
+          <label for="contact_role">Their role</label>
+          <input id="contact_role" name="contact_role" type="text" />
+          <label for="contact_email">Email</label>
+          <input id="contact_email" name="contact_email" type="email" required />
+          <label for="contact_phone">Phone</label>
+          <input id="contact_phone" name="contact_phone" type="tel" required />
+          <label for="start_date">First delivery date</label>
+          <input id="start_date" name="start_date" type="date" />
+          <label for="loaves">Loaves per week</label>
+          <input id="loaves" name="loaves" type="number" required />
+          <label><input type="checkbox" name="fridge" style="width: auto" /> We have cold storage</label>
+          <label for="bank_account_number">Bank account number</label>
+          <input id="bank_account_number" name="bank_account_number" type="text" />
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes" rows="3"></textarea>
+          <button type="submit">Send application</button>
+        </form>
+      </section>
+    </main>
+    <footer>Green Door Bakery</footer>
+  </body>
+</html>

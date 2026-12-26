@@ -1,49 +1,59 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ManoFill, ManoReply } from '../types';
-import { MicIcon, SendIcon, WaveIcon } from './icons';
+import { ATTACH_ACCEPT, ATTACH_NOTICE, ATTACH_QUESTION, AttachmentError, prepareAttachment, toHistory } from '../attachment';
+import type { ManoAttachment, ManoFill, ManoReply } from '../types';
+import { ClipIcon, MicIcon, SendIcon, WaveIcon } from './icons';
 import { useMano } from './ManoProvider';
 import { ManoPreview } from './ManoPreview';
 import { useSpeech, type ListenMode } from './useSpeech';
 import styles from './Mano.module.css';
 
 // `filled` is everything put into the cited form so far, not only this turn's values.
-type Turn = ManoReply & { id: number; question: string; filled?: ManoFill['fields'] };
+type Turn = ManoReply & { id: number; question: string; attachment?: string; filled?: ManoFill['fields'] };
 
 const MAX_QUESTION = 500;
 
 /**
  * The question field. With Mano mode on it is the only thing on the page.
  * With Mano mode off it is not shown, unless `dock` asks for it to float at
- * the bottom of the site.
+ * the bottom of the site. `documents` adds a button to attach a PDF or photo
+ * that forms are filled from; the endpoint must allow documents too.
  */
-export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boolean }) {
+export function Mano({ footnote, dock = false, documents = false }: { footnote?: string; dock?: boolean; documents?: boolean }) {
   const { on, setOn, endpoint, assistant, navigate } = useMano();
   const fallbackError = `${assistant} could not answer just now. Please try again.`;
   const [input, setInput] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attachment, setAttachment] = useState<ManoAttachment | null>(null);
+  const [notice, setNotice] = useState(false);
+  const [reading, setReading] = useState(false);
+  const noticeRead = useRef(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const turnsRef = useRef<Turn[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const speakRef = useRef<(text: string) => void>(() => {});
   turnsRef.current = turns;
 
   const ask = useCallback(
-    async (raw: string, readAloud: boolean) => {
+    async (raw: string, readAloud: boolean, doc: ManoAttachment | null = null) => {
       const question = raw.trim().slice(0, MAX_QUESTION);
-      if (!question) return;
+      if (!question && !doc) return;
       setBusy(true);
       setError('');
       setInput('');
+      setNotice(false);
+      setReading(doc !== null);
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            question,
-            history: turnsRef.current.slice(-4).map((t) => ({ q: t.question, a: t.answer })),
+            question: question || ATTACH_QUESTION,
+            history: toHistory(turnsRef.current),
+            ...(doc ? { document: { type: doc.type, data: doc.data } } : {}),
           }),
         });
         const data = (await res.json().catch(() => null)) as (Partial<ManoReply> & { message?: string }) | null;
@@ -54,6 +64,8 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
         }
         const answer = data.answer;
         const source = data.source ?? null;
+        // Used once, then forgotten. After an error it stays, ready to try again.
+        if (doc) setAttachment(null);
       setTurns((prev) => {
         let filled: ManoFill['fields'] | undefined;
         if (source && data.fill?.fields?.length) {
@@ -61,7 +73,7 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
           const names = new Set(data.fill.fields.map((f) => f.name));
           filled = [...earlier.filter((f) => !names.has(f.name)), ...data.fill.fields];
         }
-        return [...prev, { id: Date.now(), question, answer, source, fill: data.fill, filled }];
+        return [...prev, { id: Date.now(), question, attachment: doc?.name, answer, source, fill: data.fill, filled }];
       });
         if (readAloud) speakRef.current(answer);
       } catch {
@@ -93,7 +105,7 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
     }
   }, [on, stopSpeaking, stopListening]);
 
-  const hasText = input.trim().length > 0 && speech.listening !== 'voice';
+  const canSend = (input.trim().length > 0 || attachment !== null) && speech.listening !== 'voice';
   const last = turns[turns.length - 1];
 
   const startListening = (mode: ListenMode) => {
@@ -104,6 +116,24 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
       if (same) return;
     }
     speech.listen(mode);
+  };
+
+  const chooseFile = () => {
+    noticeRead.current = true;
+    setNotice(false);
+    fileRef.current?.click();
+  };
+
+  const attach = async (file: File | undefined) => {
+    if (!file) return;
+    setError('');
+    try {
+      setAttachment(await prepareAttachment(file));
+      inputRef.current?.focus();
+    } catch (e) {
+      setAttachment(null);
+      setError(e instanceof AttachmentError ? e.message : 'That file could not be read.');
+    }
   };
 
   const goTo = (href: string) => {
@@ -118,7 +148,9 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
       : speech.listening === 'voice'
         ? `Listening. ${assistant} will answer out loud.`
         : busy
-          ? `${assistant} is finding the answer.`
+          ? reading
+            ? `${assistant} is reading your document.`
+            : `${assistant} is finding the answer.`
           : speech.speaking
             ? 'Reading the answer aloud.'
             : '';
@@ -127,7 +159,7 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
   const renderTurn = (t: Turn) => (
     <div key={t.id} className={styles.turn}>
       <article className={styles.card}>
-        <p className={styles.question}>{t.question}</p>
+        <p className={styles.question}>{[t.question, t.attachment].filter(Boolean).join(' · ')}</p>
         <p className={styles.answer}>{t.answer}</p>
       {t.fill ? (
         <p className={styles.filled}>
@@ -169,7 +201,7 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
           className={styles.field}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!busy) void ask(input, false);
+            if (!busy) void ask(input, false, attachment);
           }}
         >
           <input
@@ -183,6 +215,31 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
+          {documents ? (
+            <>
+              <button
+                type="button"
+                className={styles.icon}
+                aria-label="Attach a document to fill in a form"
+                aria-expanded={notice}
+                disabled={busy}
+                onClick={() => (noticeRead.current ? chooseFile() : setNotice(!notice))}
+              >
+                <ClipIcon />
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                hidden
+                accept={ATTACH_ACCEPT}
+                onChange={(e) => {
+                  void attach(e.target.files?.[0]);
+                  // So the same file can be chosen again.
+                  e.target.value = '';
+                }}
+              />
+            </>
+          ) : null}
           {speech.canListen ? (
             <button
               type="button"
@@ -195,8 +252,8 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
               <MicIcon />
             </button>
           ) : null}
-          {hasText || !speech.canListen ? (
-            <button type="submit" className={styles.icon} aria-label="Send" disabled={busy || !hasText}>
+          {canSend || !speech.canListen ? (
+            <button type="submit" className={styles.icon} aria-label="Send" disabled={busy || !canSend}>
               <SendIcon />
             </button>
           ) : (
@@ -212,6 +269,28 @@ export function Mano({ footnote, dock = false }: { footnote?: string; dock?: boo
             </button>
           )}
         </form>
+
+        {notice ? (
+          <div className={styles.notice} role="group" aria-label="Before you attach a document">
+            <p>{ATTACH_NOTICE}</p>
+            <div className={styles.card_actions}>
+              <button type="button" className={styles.link} onClick={chooseFile}>
+                Choose a file
+              </button>
+              <button type="button" className={styles.link} onClick={() => setNotice(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {attachment ? (
+          <div className={styles.attached}>
+            <span className={styles.attached_name}>{attachment.name}</span>
+            <button type="button" className={styles.link} disabled={busy} onClick={() => setAttachment(null)}>
+              Remove
+            </button>
+          </div>
+        ) : null}
 
         <div className={styles.below}>
           <p className={`${styles.status} ${error ? styles.status_error : ''}`} role="status">

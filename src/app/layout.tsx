@@ -84,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="main">{children}</main>
             <Footer />
           </ManoSite>
-          <Mano />
+          <Mano documents />
         </ManoRoot>
         <ConsentBanner />
         <Animator />

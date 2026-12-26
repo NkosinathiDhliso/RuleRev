@@ -21,4 +21,5 @@ export const POST = createManoHandler({
     ],
   },
   model: SITE.anthropicModel,
+  documents: true,
 });

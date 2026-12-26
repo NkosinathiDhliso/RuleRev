@@ -41,3 +41,11 @@ export function SendIcon() {
     </svg>
   );
 }
+
+export function ClipIcon() {
+  return (
+    <svg {...base}>
+      <path d="M21 11.5l-8.8 8.8a5.5 5.5 0 0 1-7.8-7.8l8.8-8.8a3.7 3.7 0 0 1 5.2 5.2l-8.8 8.8a1.8 1.8 0 0 1-2.6-2.6l8.1-8.1" />
+    </svg>
+  );
+}

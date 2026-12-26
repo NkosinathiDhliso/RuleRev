@@ -112,7 +112,8 @@ export function ContactForm() {
       <p className={styles.privacy}>
         We use the information you submit only to reply to your enquiry and, if you book an audit, to prepare for it. We
         do not sell or share it, or add you to a mailing list without your consent. We keep it only as long as needed for
-        that purpose. You can ask to see, correct or delete your information at any time by emailing{' '}
+        that purpose. If you use Mano, what you type or attach is sent to Anthropic, whose AI writes the answer; this site
+        does not keep attachments. You can ask to see, correct or delete your information at any time by emailing{' '}
         <a href={`mailto:${SITE.founder.email}`}>{SITE.founder.email}</a>.
       </p>
     </form>

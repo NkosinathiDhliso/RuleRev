@@ -26,6 +26,8 @@ and no licence has been chosen yet.
 5. **Form filling.** The indexer also reads the site's forms. When a visitor wants to do what a
    form is for, Mano asks for the details and puts them into the real form, shown under the
    answer. The visitor checks it and presses the form's own button. Mano never submits a form.
+6. **Documents (optional).** A visitor can attach a PDF or photo, such as a company profile or CV.
+   Mano fills in what it finds and asks only for what is missing.
 
 ## Setting it up
 
@@ -125,7 +127,24 @@ endpoint from step 1, on the same origin.
 `example/` is a plain HTML site that uses it. It has no endpoint, so it shows the interface but
 does not answer.
 
-### 4. Theme
+### 4. Documents
+
+Off by default, because the document leaves the visitor's device. Turn it on in both places:
+
+- the endpoint: `documents: true` in `createManoHandler`
+- the interface: `<Mano documents />`, or `<mano-mode documents>`
+
+To change the limits, pass an object instead of `true`:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `maxBytes` | 4,000,000 | Largest document. Many serverless hosts refuse requests over about 6 MB |
+| `maxTokens` | 50,000 | Longest document, counted before the AI reads it |
+| `limits` | 3 a minute, 15 a day per visitor, 200 a day in total | Separate from the question limits |
+
+The browser itself refuses anything over 4 MB, so a higher `maxBytes` has no effect there.
+
+### 5. Theme
 
 Set any of these CSS custom properties above the components:
 
@@ -154,11 +173,17 @@ Set any of these CSS custom properties above the components:
   again in the browser. Every value the AI proposes is checked against the indexed form first.
 - **What a visitor tells Mano for a form goes to Anthropic** as part of the conversation. Say so
   in your privacy notice, and get consent where your law requires it.
+- **Documents go to Anthropic whole.** Mano shows a note saying so before the first upload, and asks
+  people not to attach IDs or bank statements. Mano reads a document once and does not store it;
+  Anthropic's own retention terms apply. Sensitive form fields are never filled, and card numbers
+  and South African ID numbers are caught even in general fields, but if they are in the document
+  the AI still receives them. Photos are redrawn first, which removes location data.
 - **Microphone permission.** If the site sends a `Permissions-Policy` header, it must allow
   `microphone=(self)`.
 
 ## Not built yet
 
+- A file of saved details that fills forms on the visitor's own device, without the AI.
 - A hosted copy of `mano.js`. For now each site builds and serves the file itself.
 - Other AI providers.
 - A shared store for rate limiting.

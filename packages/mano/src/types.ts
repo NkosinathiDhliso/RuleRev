@@ -28,8 +28,11 @@ export type ManoForm = { fields: ManoField[]; button?: string };
 
 export type ManoFill = { fields: { name: string; label: string; value: string }[] };
 
+/** A document a visitor attached, ready to send. `name` stays in the browser. */
+export type ManoAttachment = { name: string; type: string; data: string };
+
 /** What the endpoint returns when it cannot answer. `message` is safe to show to the visitor. */
-export type ManoError = { error: 'bad_request' | 'not_configured' | 'rate_limited' | 'unavailable'; message: string };
+export type ManoError = { error: 'bad_request' | 'bad_document' | 'not_configured' | 'rate_limited' | 'unavailable'; message: string };
 
 /** One addressable part of a page, as the indexer found it. */
 export type ManoSection = { id: string | null; heading: string; text: string; forms?: ManoForm[] };

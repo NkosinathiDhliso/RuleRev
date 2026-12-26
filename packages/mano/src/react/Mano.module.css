@@ -250,3 +250,38 @@
   font-size: 13px;
   color: var(--mano-quiet, #4d5560);
 }
+
+/* The note shown before a document is chosen, and the document once it is. */
+.notice {
+  margin-top: 10px;
+  padding: 14px 24px 4px;
+  border-radius: 20px;
+  background: var(--mano-card, #eef1f5);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mano-muted, #33383d);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.attached {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  margin-top: 10px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--mano-card, #eef1f5);
+  font-size: 14px;
+  color: var(--mano-ink, #0a0a0a);
+}
+
+.attached_name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
